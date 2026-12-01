@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Video (YouTube, public) | _paste after upload_ |
-| Installation link | _from the developer console › Distribution_ |
+| Installation link | _paste the link from the developer console › Milepost › Distribution (sharing with anyone since 1 Dec 2026; Jira + Confluence)_ |
 | Code | https://github.com/Husky-AI9/milepost |
 
 > Vote counts below are Atlassian's public tickets (checked 30 Nov 2026). Customers, dollar figures and dates in the video are the demo seed's example data, and the video's end card says so.
@@ -58,7 +58,7 @@ Design choice: rules decide every date and status. Rovo explains, drafts and sug
 
 **Best app with Atlassian MCP.** `rovo:mcp` "Milepost" exposes every action except `suggest-milestones`, so an agent in Claude or Cursor can ask what moves if a release slips before anyone commits to a date. `skills/milepost/SKILL.md` ships with the repo.
 
-**Best Teamwork Graph integration.** `graph:connector` (`atlassian:document`, upsert, incremental). Each milestone is ingested with its type, team, dates, forecast, status, reason, the milestone it follows and the Jira keys behind it, and kept in sync on every re-forecast and hourly, so Rovo Search answers "what's at risk this quarter?".
+**Best Teamwork Graph integration.** `graph:connector` (`atlassian:document`, upsert, incremental). Each milestone is ingested with its type, team, dates, forecast, status, reason, the milestone it follows and the Jira keys behind it, and kept in sync on every re-forecast and hourly, so Rovo Search answers "what's at risk this quarter?". Checked on a Forge demo site: connecting the connector ingested all 11 demo milestones in one push.
 
 
 ## Testing instructions (for judges)
