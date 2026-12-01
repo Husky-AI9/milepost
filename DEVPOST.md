@@ -12,7 +12,7 @@
 | Code | https://github.com/Husky-AI9/milepost |
 
 > Vote counts below are Atlassian's public tickets (checked 30 Nov 2026). Customers, dollar figures and dates in the video are the demo seed's example data, and the video's end card says so.
-> Not entered: Best Marketplace published app (it needs a Marketplace listing; Jira + Confluence apps can only be listed as paid apps).
+> Best Marketplace published app: not entered yet. If you list Milepost for Jira (`MARKETPLACE.cmd`, `marketing/LISTING.md`), add this bonus with this write-up: "Milepost for Jira is the Jira-only edition of this project, submitted to the Atlassian Marketplace as a free app. It is built from the same code and repository as its own Forge app, because an app submitted for listing can no longer be shared with the installation link the judges use, and Forge apps for Jira and Confluence together can only be listed as paid apps. Marketplace review ticket: <link>." A submission can win only one bonus prize, so this adds a chance rather than a second prize.
 
 ## Inspiration
 
