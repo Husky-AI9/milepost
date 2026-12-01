@@ -258,10 +258,7 @@ const App = () => {
 
   return (
     <Stack space="space.300">
-      <Stack space="space.050">
-        <Heading as="h1" size="large">Milepost setup</Heading>
-        <Text>Milestones for Jira that forecast themselves.</Text>
-      </Stack>
+      <Text>Milestones for Jira that forecast themselves.</Text>
       <ErrorBox error={error} />
       {status && !status.isAdmin ? <SectionMessage appearance="warning"><Text>Only Jira admins can change these settings.</Text></SectionMessage> : null}
 

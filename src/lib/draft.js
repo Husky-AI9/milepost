@@ -60,9 +60,11 @@ export function draftStakeholderUpdate({ milestones, history = [], since, today 
     if (h.snapDay <= from) firstAfter.set(h.milestoneId, h); // last row on or before `from`
   }
   const atRisk = live.filter((m) => m.status === STATUS.AT_RISK || m.status === STATUS.BROKEN || m.status === STATUS.NO_DATE);
+  // The date a week ago: from history, or (for a milestone set up since then) the date it was first set.
+  const dateThen = (m) => firstAfter.get(m.id)?.milestoneDate || m.baselineDate || null;
   const moved = live.filter((m) => {
-    const then = firstAfter.get(m.id);
-    return then && then.milestoneDate && then.milestoneDate !== m.dueDate;
+    const then = dateThen(m);
+    return then && m.dueDate && then !== m.dueDate;
   });
   const slipped = live.filter((m) => {
     const then = firstAfter.get(m.id);
@@ -76,7 +78,7 @@ export function draftStakeholderUpdate({ milestones, history = [], since, today 
     sections.push(`Needs attention (${atRisk.length})\n${atRisk.map((m) => `${line(m, today)}${m.statusReason ? `\n    Why: ${m.statusReason}` : ''}`).join('\n')}`);
   }
   if (moved.length) {
-    sections.push(`Moved since ${formatShort(from)} (${moved.length})\n${moved.map((m) => `• ${m.title}: ${formatShort(firstAfter.get(m.id).milestoneDate)} → ${formatShort(m.dueDate)}`).join('\n')}`);
+    sections.push(`Moved since ${formatShort(from)} (${moved.length})\n${moved.map((m) => `• ${m.title}: ${formatShort(dateThen(m))} → ${formatShort(m.dueDate)}${m.status === STATUS.ON_TRACK ? ', on track' : ''}`).join('\n')}`);
   }
   if (slipped.length) sections.push(`Less room than last week (${slipped.length})\n${slipped.map((m) => line(m, today)).join('\n')}`);
   if (hit.length) sections.push(`Hit (${hit.length})\n${hit.map((m) => `• ${m.title} — delivered ${formatShort(m.projectedDate || m.dueDate)}`).join('\n')}`);
@@ -93,7 +95,8 @@ export function draftStakeholderUpdate({ milestones, history = [], since, today 
 /** Owner alert: "Your milestone … is now At risk", plus the ripple when it moved with its parent. */
 export function ownerAlert({ milestone: m, oldStatus, evaluation, trigger, parentTitle = null, movedFrom = null }) {
   const value = Number(m.value) ? ` (${formatMoney(m.value)} at stake)` : '';
-  const forWho = m.customer ? ` for ${m.customer}` : '';
+  // "Acme Corp go-live" already names Acme Corp.
+  const forWho = m.customer && !String(m.title || '').toLowerCase().includes(String(m.customer).toLowerCase()) ? ` for ${m.customer}` : '';
   const subject = evaluation.status === STATUS.KEPT
     ? `Milestone hit: ${m.title}${forWho}`
     : `Your milestone ${m.title}${forWho} is now ${STATUS_LABEL[evaluation.status]}${value}`;

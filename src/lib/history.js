@@ -80,7 +80,7 @@ export function trendTable(history, milestones, { weeks = 6, today = todayISO(),
       return {
         id: m.id,
         name: names.get(m.id),
-        demo: rows.some((r) => r.cause === 'Demo history'),
+        demo: rows.some((r) => /demo history/i.test(String(r.cause || ''))),
         cells: weekEnds.map((d) => {
           const last = lastOnOrBefore(rows, d);
           return last && last.slackDays !== null ? last.slackDays : null;
@@ -171,7 +171,13 @@ export function whyDidItMove(history, alerts = []) {
       const delta = prev && prev.slackDays !== null && r.slackDays !== null ? r.slackDays - prev.slackDays : null;
       const moved = prev && prev.milestoneDate && r.milestoneDate && prev.milestoneDate !== r.milestoneDate
         ? `milestone moved ${formatShort(prev.milestoneDate)} → ${formatShort(r.milestoneDate)}` : null;
+      // A check that changed nothing isn't a reason it moved; the first row is where tracking began.
+      if (prev && !moved && !delta) {
+        prev = r;
+        continue;
+      }
       const parts = [
+        prev ? null : 'tracking started',
         delta === null || delta === 0 ? null : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} day${Math.abs(delta) === 1 ? '' : 's'} of slack`,
         r.cause,
         moved && !String(r.cause).includes('→') ? moved : null,

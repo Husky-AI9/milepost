@@ -5,10 +5,8 @@ import * as svc from '../services/milestones.js';
 import * as releases from '../services/releases.js';
 import { syncAll } from '../services/graph.js';
 import { applyMigrations } from '../db/schema.js';
-import * as repo from '../db/repo.js';
 import { toISODate, formatDate } from '../lib/dates.js';
-import { OPEN_STATUSES, formatMoney } from '../lib/engine.js';
-import * as jira from '../atlassian/jira.js';
+import { OPEN_STATUSES } from '../lib/engine.js';
 
 // Changelog items can omit values; plain property access on "toString" would hit Object.prototype.
 // Dates read as "26 Nov 2026", not "2026-11-26".
@@ -72,24 +70,23 @@ export async function hourlySweep() {
   return result;
 }
 
-/** jira:issueContext dynamic properties: the badge people see before they move a date. */
+/**
+ * jira:issueContext dynamic properties: the badge people see before they move a date.
+ * Counts what the panel lists (milestones on this work, on its parent, and their dependents),
+ * e.g. "5 milestones · 3 at risk".
+ */
 export async function issueContextProps(payload) {
   const key = payload?.extension?.issue?.key || payload?.issue?.key || payload?.context?.extension?.issue?.key;
   try {
     if (!key) return { status: { type: 'badge', value: { label: '0' } } };
-    let list = await repo.listMilestones({ issueKey: key });
-    try {
-      const parentKey = (await jira.getIssue(key))?.fields?.parent?.key;
-      if (parentKey) list = list.concat((await repo.listMilestones({ issueKey: parentKey })).filter((m) => !list.some((x) => x.id === m.id)));
-    } catch {
-      /* the badge still works from direct links */
-    }
-    const open = list.filter((c) => OPEN_STATUSES.includes(c.status));
+    const exp = await svc.exposureForIssue(key, { checkUser: false });
+    const open = (exp.milestones || []).filter((c) => OPEN_STATUSES.includes(c.status));
     if (!open.length) return { status: { type: 'badge', value: { label: '0' } } };
-    const worst = open.some((c) => c.status === 'broken') ? 'missed' : open.some((c) => c.status === 'at_risk') ? 'at risk' : null;
-    const value = open.reduce((t, c) => t + (Number(c.value) || 0), 0);
-    const label = `${open.length} milestone${open.length === 1 ? '' : 's'}${worst ? ` · ${worst}` : ''}${value ? ` · ${formatMoney(value)}` : ''}`;
-    return { status: { type: 'lozenge', value: { label, type: worst === 'missed' ? 'removed' : worst ? 'moved' : 'success' } } };
+    const missed = open.filter((c) => c.status === 'broken').length;
+    const atRisk = open.filter((c) => c.status === 'at_risk').length;
+    const label = `${open.length} milestone${open.length === 1 ? '' : 's'}`
+      + `${missed ? ` · ${missed} missed` : ''}${atRisk ? ` · ${atRisk} at risk` : ''}${!missed && !atRisk ? ' · on track' : ''}`;
+    return { status: { type: 'lozenge', value: { label, type: missed ? 'removed' : atRisk ? 'moved' : 'success' } } };
   } catch (err) {
     console.warn('issueContextProps failed', err.message);
     return {};

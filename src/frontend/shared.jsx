@@ -4,8 +4,8 @@ import {
   DynamicTable, SectionMessage, HelperMessage, Link, Heading, Frame, LineChart, DonutChart, StackBarChart, xcss,
 } from '@forge/react';
 import { invoke, events } from '@forge/bridge';
-import { formatDate, formatShort, diffDays } from '../lib/dates.js';
-import { formatMoney, STATUS_LABEL, TYPE_LABEL, MILESTONE_TYPES } from '../lib/engine.js';
+import { formatDate, formatShort, diffDays, addDays } from '../lib/dates.js';
+import { formatMoney, STATUS_LABEL, TYPE_LABEL, MILESTONE_TYPES, dependentDate } from '../lib/engine.js';
 
 export { formatDate, formatShort, formatMoney, diffDays };
 
@@ -242,6 +242,7 @@ export const StatusDonut = ({ mix }) => (mix && mix.length ? (
     height={280}
     showMarkLabels
     title="Where milestones stand"
+    subtitle="Number of milestones by status (the centre shows the total)"
   />
 ) : null);
 
@@ -332,6 +333,10 @@ export const MilestoneForm = ({ initial = {}, extra = {}, pickers = [], teamOffs
     if (opt && offsetDays === '' && Number.isInteger(teamOffsets[team])) setOffsetDays(String(teamOffsets[team]));
   };
   const follows = !!dependsOnId && offsetDays !== '';
+  // A dependent's date comes from its parent: show the date it will get, not a stale one.
+  const parentPick = pickers.find((p) => p.id === dependsOnId);
+  const offsetNum = Number.parseInt(offsetDays, 10);
+  const shownDate = follows && parentPick?.dueDate && Number.isInteger(offsetNum) ? dependentDate(parentPick.dueDate, offsetNum) : dueDate;
 
   const submit = async () => {
     setBusy(true);
@@ -376,7 +381,7 @@ export const MilestoneForm = ({ initial = {}, extra = {}, pickers = [], teamOffs
         </Box>
         <Box>
           <Label labelFor="mp-date">Date</Label>
-          <DatePicker id="mp-date" name="dueDate" value={dueDate} onChange={(v) => setDueDate(v)} isDisabled={follows} />
+          <DatePicker id="mp-date" name="dueDate" value={shownDate} placeholder="Pick a date" onChange={(v) => setDueDate(v)} isDisabled={follows} />
           {follows ? <HelperMessage>Set by the milestone it depends on.</HelperMessage> : null}
         </Box>
       </Inline>
@@ -459,7 +464,7 @@ export const CheckDateForm = ({ issueKey: initialKey = '' }) => {
         </Box>
         <Box>
           <Label labelFor="mp-check-date">Date you want to commit to</Label>
-          <DatePicker id="mp-check-date" name="checkDate" value={date} onChange={(d) => setDate(d)} />
+          <DatePicker id="mp-check-date" name="checkDate" value={date} placeholder="Pick a date" onChange={(d) => setDate(d)} />
         </Box>
         <Button appearance="primary" onClick={run} isDisabled={busy || !issueKey || !date}>{busy ? 'Checking…' : 'Check'}</Button>
       </Inline>
@@ -500,8 +505,15 @@ const ChangeList = ({ title, items, tone }) => (items.length ? (
 /** Native what-if (the chart frame has the visual one). */
 export const WhatIfForm = ({ pickers = [] }) => {
   const options = pickers.filter((p) => !p.follows).map((p) => ({ label: `${p.title} (${formatShort(p.dueDate)})`, value: p.id, dueDate: p.dueDate }));
-  const [target, setTarget] = useState(options.find((o) => /^Release/.test(o.label)) || options[0] || null);
-  const [date, setDate] = useState('');
+  const first = options.find((o) => /^Release/.test(o.label)) || options[0] || null;
+  const [targetId, setTargetId] = useState(first ? first.value : null);
+  // Look the option up by id each render, so its label follows the data when a date moves.
+  const target = options.find((o) => o.value === targetId) || null;
+  const [date, setDate] = useState(first?.dueDate ? addDays(first.dueDate, 7) : '');
+  const pick = (o) => {
+    setTargetId(o ? o.value : null);
+    if (o?.dueDate) setDate(addDays(o.dueDate, 7));
+  };
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -522,11 +534,11 @@ export const WhatIfForm = ({ pickers = [] }) => {
       <Inline space="space.200" shouldWrap alignBlock="end">
         <Box xcss={xcss({ minWidth: '280px' })}>
           <Label labelFor="mp-wi-target">Milestone</Label>
-          <Select id="mp-wi-target" options={options} value={target} onChange={(o) => setTarget(o)} />
+          <Select id="mp-wi-target" options={options} value={target} onChange={pick} />
         </Box>
         <Box>
           <Label labelFor="mp-wi-date">New date</Label>
-          <DatePicker id="mp-wi-date" name="whatIfDate" value={date} onChange={(d) => setDate(d)} />
+          <DatePicker id="mp-wi-date" name="whatIfDate" value={date} placeholder="Pick a date" onChange={(d) => setDate(d)} />
         </Box>
         <Button appearance="primary" onClick={run} isDisabled={busy || !target || !date}>{busy ? 'Working it out…' : 'Preview'}</Button>
       </Inline>

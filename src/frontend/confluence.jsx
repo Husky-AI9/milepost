@@ -55,6 +55,7 @@ const Scan = ({ pageId }) => {
   const [out, setOut] = useState(null);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(null);
+  const [added, setAdded] = useState([]);
   const [customers, setCustomers] = useState([]);
   const { pickers, teamOffsets } = usePlanHelpers();
   const scan = () => call('scanPage', { pageId }).then(setOut).catch((e) => setError(e.message));
@@ -71,6 +72,18 @@ const Scan = ({ pageId }) => {
   return (
     <Stack space="space.200">
       <Text>{`Found ${out.found} possible milestone${out.found === 1 ? '' : 's'} on "${out.page.title}". Confirm the real ones; nothing is added until you do.`}</Text>
+      {added.length ? (
+        <SectionMessage appearance="success" title={`Added ${added.length} milestone${added.length === 1 ? '' : 's'}`}>
+          <Stack space="space.050">
+            {added.map((m) => (
+              <Inline key={m.id} space="space.100" alignBlock="center">
+                <StatusLozenge status={m.status} />
+                <Text>{`${m.title} · ${formatDate(m.dueDate)}`}</Text>
+              </Inline>
+            ))}
+          </Stack>
+        </SectionMessage>
+      ) : null}
       {out.pending.length ? out.pending.map((s) => (
         <Box key={s.id} xcss={cardStyle}>
           <Stack space="space.100">
@@ -93,7 +106,7 @@ const Scan = ({ pageId }) => {
                 }}
                 extra={{ suggestionId: s.id, pageId, sourceType: 'suggestion' }}
                 submitLabel="Confirm milestone"
-                onSaved={() => { setOpen(null); scan(); }}
+                onSaved={(m) => { if (m) setAdded((list) => [...list, m]); setOpen(null); scan(); }}
               />
             ) : (
               <Inline space="space.100">
@@ -103,7 +116,7 @@ const Scan = ({ pageId }) => {
             )}
           </Stack>
         </Box>
-      )) : <SectionMessage appearance="information"><Text>No unconfirmed milestones on this page.</Text></SectionMessage>}
+      )) : <SectionMessage appearance="information"><Text>Nothing left to review on this page.</Text></SectionMessage>}
     </Stack>
   );
 };

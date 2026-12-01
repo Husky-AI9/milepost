@@ -148,7 +148,8 @@ assert.ok(childView.exposure.milestones.some((m) => m.title === 'Acme Corp go-li
 ok('child story panel includes the epic’s milestones');
 
 const badge = await T.issueContextProps({ extension: { issue: { key: I.sso } } });
-assert.match(badge.status.value.label, /milestones · at risk/);
+// The badge counts what the panel lists: the epic's milestones and their dependents.
+assert.equal(badge.status.value.label, `${view.exposure.count} milestones · 3 at risk`);
 ok(`badge: "${badge.status.value.label}"`);
 
 state.userCanSee = (key) => key !== I.audit;

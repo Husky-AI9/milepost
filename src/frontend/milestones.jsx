@@ -242,10 +242,7 @@ const App = () => {
   return (
     <Stack space="space.300">
       <Inline spread="space-between" alignBlock="center" shouldWrap>
-        <Stack space="space.050">
-          <Heading as="h1" size="large">Milepost</Heading>
-          <Text>Milestones that forecast themselves from the Jira plan, and show what moves when a date moves.</Text>
-        </Stack>
+        <Text>Milestones that forecast themselves from the Jira plan, and show what moves when a date moves.</Text>
         <Inline space="space.100">
           <Button onClick={openUpdate}>Stakeholder update</Button>
           <Button onClick={recheck} isDisabled={busy}>{busy ? 'Re-forecasting…' : 'Re-forecast now'}</Button>

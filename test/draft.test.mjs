@@ -37,7 +37,8 @@ test('owner alert wording, the ripple line, and escaped email html', () => {
   assert.equal(a.subject, 'Your milestone Go-live <b> for Acme Corp is now At risk ($400k at stake)');
   const dep = ownerAlert({ milestone: { id: 'd', title: 'Docs ready', dueDate: '2026-12-23', status: 'on_track' }, oldStatus: 'at_risk', evaluation: { status: 'on_track', reason: 'ok' }, parentTitle: 'Release 4.2', movedFrom: '2026-12-16' });
   assert.match(dep.text, /It follows Release 4.2, so its date moved 16 Dec 2026 → 23 Dec 2026\./);
-  assert.equal(ownerAlert({ milestone: m, oldStatus: 'at_risk', evaluation: { status: 'kept', reason: 'x' } }).subject, 'Milestone hit: Acme Corp go-live for Acme Corp');
+  // The title already names the customer, so the subject doesn't repeat it.
+  assert.equal(ownerAlert({ milestone: m, oldStatus: 'at_risk', evaluation: { status: 'kept', reason: 'x' } }).subject, 'Milestone hit: Acme Corp go-live');
   const html = alertEmailHtml(a, { subject: 'Update <x>', body: '<script>alert(1)</script>' });
   assert.ok(html.includes('&lt;script&gt;') && html.includes('Update &lt;x&gt;') && !html.includes('<script>'));
 });

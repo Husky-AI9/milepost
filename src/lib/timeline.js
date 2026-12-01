@@ -81,7 +81,12 @@ export function buildTimeline(milestones, { today = todayISO(), maxRows = 40, pa
   for (const lane of lanes) for (const r of lane.rows) if (ordered.length < maxRows) ordered.push({ ...r, lane: lane.label });
   if (!ordered.length) return { rows: [], months: [], todayPct: null, axisStart: null, axisEnd: null, lanes: [] };
 
-  const starts = ordered.map(({ m }) => startOf(m, today));
+  // Like the chart: show at most the last two weeks of work that started long ago.
+  const windowStart = addDays(today, -14);
+  const starts = ordered.map(({ m }) => {
+    const s0 = startOf(m, today);
+    return s0 < windowStart ? minDate([windowStart, toISODate(m.dueDate)]) : s0;
+  });
   const axisStart = addDays(minDate([...starts, ...ordered.map(({ m }) => m.projectedDate), today]), -padDays);
   const axisEnd = addDays(maxDate([...ordered.map(({ m }) => m.dueDate), ...ordered.map(({ m }) => m.projectedDate), today]), padDays);
   const span = Math.max(diffDays(axisEnd, axisStart), 1);

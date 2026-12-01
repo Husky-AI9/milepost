@@ -257,7 +257,21 @@ export function evaluateMilestone(m, projections, { parent = null, today = today
       };
     }
   }
-  return evaluateCommitment(m, projections, today);
+  const base = evaluateCommitment(m, projections, today);
+  // A not_before milestone goes out with its parent, never earlier: ready work waits for it.
+  if (m.timing === 'not_before' && parent && base.status === STATUS.ON_TRACK && base.projectedDate) {
+    const ships = parent.projectedDate || parent.dueDate;
+    if (ships && ships > base.projectedDate) {
+      const slack = diffDays(m.dueDate, ships);
+      return {
+        ...base,
+        projectedDate: ships,
+        reason: `Work ready ${formatDate(base.projectedDate)}; it goes out with ${parent.title}, forecast ${formatDate(ships)}`
+          + `${slack === 0 ? ', on the milestone date.' : `, ${plural(slack, 'day')} before the milestone date.`}`,
+      };
+    }
+  }
+  return base;
 }
 
 /** A dependent's date: `offsetDays` working days from its parent's date (−5 = five working days before). */

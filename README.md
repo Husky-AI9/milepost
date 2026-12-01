@@ -95,7 +95,7 @@ You need a Jira site (Confluence optional, Rovo for the agent steps). Times belo
 
 ## Install and deploy (developer)
 
-Requires Node 22+, the Forge CLI (`npm install -g @forge/cli@latest`) and an Atlassian Cloud developer site with Jira, Confluence and Rovo ([getting started](https://developer.atlassian.com/platform/forge/getting-started/)).
+Requires Node 22+, the Forge CLI (`npm install -g @forge/cli@latest`) and an Atlassian Cloud site with Jira, Confluence and Rovo. The easiest is a Forge demo site (`forge site provision`, then `forge install --demo-site`): it comes with Rovo, which free developer sites don't have ([demo sites](https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/), [getting started](https://developer.atlassian.com/platform/forge/getting-started/)).
 
 ```bash
 git clone https://github.com/Husky-AI9/milepost && cd milepost
@@ -112,7 +112,7 @@ forge install --product jira --site <your-site>.atlassian.net
 forge install --product confluence --site <your-site>.atlassian.net   # optional, same site
 ```
 
-On Windows, double-click **`DEPLOY.cmd`** in the app folder (or run `powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Site <your-site>.atlassian.net`). It runs all of the above, asks only for your site and, the first time, your Forge login (you type the token into Forge's own prompt), refuses to deploy a frame built for the test harness, and writes a secret-free `deploy-result.txt` when it finishes. `npm run charts` regenerates the SVGs in `docs/charts/` from the demo scenario.
+On Windows, double-click **`DEPLOY.cmd`** in the app folder (or run `powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Site <your-site>.atlassian.net`), or **`DEMO-SITE.cmd`** to deploy to production and install on your Forge demo site instead. Either runs all of the above, asks only for your site and, the first time, your Forge login (you type the token into Forge's own prompt), refuses to deploy a frame built for the test harness, and writes a secret-free `deploy-result.txt` when it finishes. `npm run charts` regenerates the SVGs in `docs/charts/` from the demo scenario.
 
 The Teamwork Graph connector's two icons are served from this repo (`static/icons/connector-*.svg` on `main`). If you fork it, point the two URLs under `graph:connector` in `manifest.yml` at your fork.
 

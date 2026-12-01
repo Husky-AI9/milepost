@@ -4,7 +4,7 @@
 //   ◆ milestone date (status colour)   ● forecast   ▬ planned work (type colour)
 //   ▨ forecast past the milestone date  ▭ days to spare   ◇⤳ moved since first set
 //   └ depends on (a dependent follows its parent; red dashed = goes out before the work)
-import { diffDays, formatDate, formatShort, maxDate, minDate, toISODate } from '../dates.js';
+import { addDays, diffDays, formatDate, formatShort, maxDate, minDate, toISODate } from '../dates.js';
 import { STATUS, STATUS_LABEL, TYPE_LABEL, formatMoney, offsetLabel } from '../engine.js';
 import { orderMilestones } from '../timeline.js';
 import { FONT, NEUTRAL, TYPE_COLOR, STATUS_COLOR, STATUS_TEXT, STATUS_PILL, LATE, SPARE } from './theme.js';
@@ -134,7 +134,11 @@ export function renderRoadmap(model, opts = {}) {
   const LEGEND_H = opts.legend === false ? 10 : 50;
 
   const rows = visibleLanes.flatMap((l) => l.rows);
-  const dates = rows.flatMap(({ m }) => [m.start, m.baselineDate, m.dueDate, m.projectedDate]).concat(today);
+  // Work that started long ago would stretch the axis into empty months: show at most the
+  // last two weeks of it (the bar runs in from the left edge), and keep every date that matters.
+  const windowStart = addDays(today, -14);
+  const clampStart = (d) => (d && toISODate(d) && toISODate(d) < windowStart ? windowStart : toISODate(d));
+  const dates = rows.flatMap(({ m }) => [clampStart(m.start), m.baselineDate, m.dueDate, m.projectedDate]).concat(today);
   const sc = timeScale(dates, { x0: PLOT_L, x1: PLOT_R });
 
   // ---- layout
@@ -197,7 +201,8 @@ export function renderRoadmap(model, opts = {}) {
     const overdueOpen = m.status === STATUS.BROKEN && !delivered;
     const forecast = overdueOpen ? maxDate([m.projectedDate, today]) : toISODate(m.projectedDate);
     const due = toISODate(m.dueDate);
-    let start = minDate([toISODate(m.start) || today, due]);
+    // Work that began before the window runs in from the left edge.
+    let start = toISODate(m.start) && toISODate(m.start) < windowStart ? minDate([sc.start, due]) : minDate([toISODate(m.start) || today, due]);
     if (forecast && forecast < start) start = forecast;
     const xs = sc.x(start);
     const xd = sc.x(due);

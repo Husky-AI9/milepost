@@ -219,7 +219,9 @@ export async function recomputeMilestone(id, { trigger = null, memo = new Map(),
   // 4. Ripple to dependents.
   if (depth < 3) {
     for (const child of await repo.listDependents(id)) {
-      await recomputeMilestone(child.id, { trigger: `${updated.title}: ${trigger || 'forecast changed'}`, memo, quiet, depth: depth + 1, visited });
+      // "Release 4.2 moved 22 Dec → 29 Dec" already names the parent; don't say it twice.
+      const childTrigger = trigger && String(trigger).includes(updated.title) ? trigger : `${updated.title}: ${trigger || 'forecast changed'}`;
+      await recomputeMilestone(child.id, { trigger: childTrigger, memo, quiet, depth: depth + 1, visited });
     }
   }
   return { changed, statusChanged, from: m.status, to: evaluation.status, movedFrom, milestone: updated };

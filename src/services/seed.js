@@ -158,7 +158,7 @@ export async function seedFinish({ spaceKey = null }) {
     for (let i = 0; i < slacks.length; i += 1) {
       await repo.upsertHistory({
         milestoneId: m.id, snapDay: addDays(D, -35 + 7 * i), milestoneDate: m.baselineDate, forecastDate: addDays(m.baselineDate, -slacks[i]),
-        slackDays: slacks[i], status: slacks[i] < 0 ? 'at_risk' : 'on_track', cause: 'Demo history',
+        slackDays: slacks[i], status: slacks[i] < 0 ? 'at_risk' : 'on_track', cause: 'Weekly check (demo history)',
       });
     }
   }

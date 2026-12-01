@@ -1,12 +1,15 @@
 # Milepost: log in, test, build, deploy and install, in one go.
 # Easiest: double-click DEPLOY.cmd in the app folder. Or from PowerShell in the app folder:
 #   powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Site your-site.atlassian.net
+# DEMO-SITE.cmd runs it with -DemoSite: deploy to production and install on your Forge demo site
+# (`forge site provision`; demo sites include Rovo, and judges test on the same kind of site).
 # It asks only for what it can't know: your site, and (first time) your Atlassian email and API token
 # for `forge login`, which you type into Forge's own prompt. Nothing here stores or prints the token.
 # Optional: a .env file (see .env.example) can supply FORGE_SITE, FORGE_ENV and INSTALL_CONFLUENCE.
 param(
   [string]$Site = '',
-  [string]$Environment = ''
+  [string]$Environment = '',
+  [switch]$DemoSite
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,13 +37,19 @@ if (Test-Path '.env') {
     }
   }
 }
-if (-not $Site) { $Site = $env:FORGE_SITE }
-while (-not $Site -or $Site -like 'your-site*') {
-  $Site = Read-Host "Your Atlassian site (for example mycompany.atlassian.net)"
+if ($DemoSite) {
+  # The demo site is found (or provisioned) by Forge after the deploy.
+  $Site = 'your Forge demo site'
+  if (-not $Environment) { $Environment = 'production' }
+} else {
+  if (-not $Site) { $Site = $env:FORGE_SITE }
+  while (-not $Site -or $Site -like 'your-site*') {
+    $Site = Read-Host "Your Atlassian site (for example mycompany.atlassian.net)"
+  }
+  $Site = $Site.Trim() -replace '^https?://', '' -replace '/.*$', ''
+  if ($Site -notmatch '\.') { $Site = "$Site.atlassian.net" }
+  if (-not $Environment) { $Environment = if ($env:FORGE_ENV) { $env:FORGE_ENV } else { 'development' } }
 }
-$Site = $Site.Trim() -replace '^https?://', '' -replace '/.*$', ''
-if ($Site -notmatch '\.') { $Site = "$Site.atlassian.net" }
-if (-not $Environment) { $Environment = if ($env:FORGE_ENV) { $env:FORGE_ENV } else { 'development' } }
 Write-Host "Site: $Site   Environment: $Environment"
 
 # ---------------------------------------------------------------- tools
@@ -71,6 +80,12 @@ if (-not (Get-Command forge -ErrorAction SilentlyContinue)) {
   Write-Host "Installing the Forge CLI..."
   npm install -g @forge/cli@latest
   if ($LASTEXITCODE -ne 0) { Fail "Could not install @forge/cli." }
+}
+if ($DemoSite) {
+  # `forge site provision` and `forge install --demo-site` need a recent CLI.
+  Write-Host "Updating the Forge CLI (demo sites need a recent version)..."
+  npm install -g @forge/cli@latest
+  if ($LASTEXITCODE -ne 0) { Write-Host "Couldn't update the Forge CLI; carrying on with the installed one." -ForegroundColor Yellow }
 }
 forge --version
 if ($LASTEXITCODE -ne 0) { Fail "The Forge CLI didn't start (see the message above)." }
@@ -142,31 +157,65 @@ for ($attempt = 1; ($attempt -le 3) -and (-not $deployed); $attempt++) {
   forge deploy -e $Environment
   if ($LASTEXITCODE -eq 0) { $deployed = $true }
 }
-if (-not $deployed) { Fail "forge deploy failed three times. Check your connection (VPN, proxy or firewall), then double-click DEPLOY.cmd again." }
+if (-not $deployed) { Fail "forge deploy failed three times. Check your connection (VPN, proxy or firewall), then run the script again." }
 
 # ---------------------------------------------------------------- install or upgrade
-Step "Installing into Jira on $Site (confirm the scopes if Forge asks)"
-forge install --site $Site --product jira -e $Environment
-if ($LASTEXITCODE -ne 0) {
-  Write-Host "Install didn't go through; trying an upgrade of an existing install..."
-  forge install --upgrade --site $Site --product jira -e $Environment
-  if ($LASTEXITCODE -ne 0) { Fail "Installing into Jira failed." }
-}
 $confluence = 'skipped'
-if ($env:INSTALL_CONFLUENCE -ne 'false') {
-  Step "Installing into Confluence on $Site (optional)"
-  forge install --site $Site --product confluence -e $Environment
+if ($DemoSite) {
+  Step "Finding your Forge demo site (Forge creates one if you don't have one yet; this can take a few minutes)"
+  forge site provision
   if ($LASTEXITCODE -ne 0) {
-    forge install --upgrade --site $Site --product confluence -e $Environment
+    Fail "Forge couldn't provision a demo site (the pool may be full). Milepost is deployed to $Environment; try DEMO-SITE.cmd again later."
   }
-  $confluence = if ($LASTEXITCODE -eq 0) { 'installed' } else { 'failed' }
-  if ($confluence -eq 'failed') { Write-Host "Confluence install failed (optional). Jira is installed." -ForegroundColor Yellow }
+  # Ask again without prompts, to note the site's address in deploy-result.txt. (Windows PowerShell
+  # turns a native command's stderr into errors under 'Stop', so relax that for this one line.)
+  $provisionText = ''
+  $previousPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { $provisionText = (forge site provision --non-interactive 2>&1 | Out-String) } catch { $provisionText = '' }
+  $ErrorActionPreference = $previousPreference
+  $found = [regex]::Match($provisionText, '([a-z0-9][a-z0-9-]*\.(atlassian\.net|jira-dev\.com|atlassian-dev\.net))')
+  if ($found.Success) { $Site = $found.Groups[1].Value }
+
+  Step "Installing into Jira on $Site (confirm the scopes if Forge asks)"
+  forge install --demo-site --product jira -e $Environment
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "Install didn't go through; trying an upgrade of an existing install..."
+    forge install --upgrade --demo-site --product jira -e $Environment
+    if ($LASTEXITCODE -ne 0) { Fail "Installing into Jira on the demo site failed." }
+  }
+  if ($env:INSTALL_CONFLUENCE -ne 'false') {
+    Step "Installing into Confluence on $Site"
+    forge install --demo-site --product confluence -e $Environment
+    if ($LASTEXITCODE -ne 0) {
+      forge install --upgrade --demo-site --product confluence -e $Environment
+    }
+    $confluence = if ($LASTEXITCODE -eq 0) { 'installed' } else { 'failed' }
+    if ($confluence -eq 'failed') { Write-Host "Confluence install failed (optional). Jira is installed." -ForegroundColor Yellow }
+  }
+} else {
+  Step "Installing into Jira on $Site (confirm the scopes if Forge asks)"
+  forge install --site $Site --product jira -e $Environment
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "Install didn't go through; trying an upgrade of an existing install..."
+    forge install --upgrade --site $Site --product jira -e $Environment
+    if ($LASTEXITCODE -ne 0) { Fail "Installing into Jira failed." }
+  }
+  if ($env:INSTALL_CONFLUENCE -ne 'false') {
+    Step "Installing into Confluence on $Site (optional)"
+    forge install --site $Site --product confluence -e $Environment
+    if ($LASTEXITCODE -ne 0) {
+      forge install --upgrade --site $Site --product confluence -e $Environment
+    }
+    $confluence = if ($LASTEXITCODE -eq 0) { 'installed' } else { 'failed' }
+    if ($confluence -eq 'failed') { Write-Host "Confluence install failed (optional). Jira is installed." -ForegroundColor Yellow }
+  }
 }
 
 # ---------------------------------------------------------------- done
 $appId = ([regex]::Match((Get-Content 'manifest.yml' -Raw), 'ecosystem::app/([0-9a-f-]{36})')).Groups[1].Value
 # A small, secret-free record of the result (Claude reads this to carry on from here).
-Set-Content -Path 'deploy-result.txt' -Value "status=ok`nsite=$Site`nenvironment=$Environment`nappId=$appId`nconfluence=$confluence`nat=$((Get-Date).ToString('s'))"
+Set-Content -Path 'deploy-result.txt' -Value "status=ok`nsite=$Site`nenvironment=$Environment`ndemoSite=$($DemoSite.IsPresent)`nappId=$appId`nconfluence=$confluence`nat=$((Get-Date).ToString('s'))"
 Write-Host ""
 Write-Host "Done. Milepost is deployed to $Environment and installed on $Site." -ForegroundColor Green
 Write-Host ""

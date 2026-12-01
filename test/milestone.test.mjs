@@ -32,6 +32,12 @@ test('not_before: flagged when the parent ships after it, normal rules otherwise
   assert.match(late.reason, /Release 4.2 is forecast for 23 Dec 2026\. It would go out 2 days before the work does\./);
   const fine = evaluateMilestone(post, task, { parent: { title: 'Release 4.2', dueDate: '2026-12-21', projectedDate: '2026-12-20' }, today: '2026-11-30' });
   assert.equal(fine.status, 'on_track');
+  // Ready work waits for the parent: the forecast is the day it ships, not the day the work is done.
+  assert.equal(fine.projectedDate, '2026-12-20');
+  assert.match(fine.reason, /Work ready 18 Dec 2026; it goes out with Release 4\.2, forecast 20 Dec 2026, 1 day before the milestone date\./);
+  const onTheDay = evaluateMilestone(post, task, { parent: { title: 'Release 4.2', dueDate: '2026-12-21', projectedDate: '2026-12-21' }, today: '2026-11-30' });
+  assert.equal(onTheDay.projectedDate, '2026-12-21');
+  assert.match(onTheDay.reason, /on the milestone date\./);
   const byTiming = evaluateMilestone({ ...post, timing: 'by' }, task, { parent: { title: 'R', projectedDate: '2026-12-30' }, today: '2026-11-30' });
   assert.equal(byTiming.status, 'on_track');
 });
