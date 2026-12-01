@@ -45,15 +45,27 @@ Write-Host "Site: $Site   Environment: $Environment"
 
 # ---------------------------------------------------------------- tools
 Step "Checking Node and the Forge CLI"
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail "Node.js 22 or newer is required: https://nodejs.org (install the LTS, then run this again)." }
-$major = [int]((node -v).TrimStart('v').Split('.')[0])
-if ($major -lt 22) { Fail "Node.js 22 or newer is required (found $(node -v)). Install the LTS from https://nodejs.org." }
+$nodeHelp = "Install the Node.js LTS from https://nodejs.org/en/download (choose the Windows Installer .msi), then double-click DEPLOY.cmd again."
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail "Node.js is not installed. $nodeHelp" }
+# The Forge CLI accepts Node ^22.23.4, ^24.22.1 or >=26.12.1 (it refuses e.g. 26.2.0).
+$nodeVersion = (node -v).Trim()
+$v = @($nodeVersion.TrimStart('v').Split('.') | Select-Object -First 3 | ForEach-Object { [int]($_ -replace '[^0-9].*$', '') })
+function AtLeast($a, $b) {
+  for ($i = 0; $i -lt 3; $i++) {
+    if ($a[$i] -gt $b[$i]) { return $true }
+    if ($a[$i] -lt $b[$i]) { return $false }
+  }
+  return $true
+}
+$nodeOk = ($v[0] -eq 22 -and (AtLeast $v @(22, 23, 4))) -or ($v[0] -eq 24 -and (AtLeast $v @(24, 22, 1))) -or (AtLeast $v @(26, 12, 1))
+if (-not $nodeOk) { Fail "The Forge CLI needs Node.js 22.23.4+, 24.22.1+ or 26.12.1+, and this computer has $nodeVersion. $nodeHelp" }
 if (-not (Get-Command forge -ErrorAction SilentlyContinue)) {
   Write-Host "Installing the Forge CLI..."
   npm install -g @forge/cli@latest
   if ($LASTEXITCODE -ne 0) { Fail "Could not install @forge/cli." }
 }
 forge --version
+if ($LASTEXITCODE -ne 0) { Fail "The Forge CLI didn't start (see the message above)." }
 
 Step "Checking your Forge login"
 $loggedIn = $false
