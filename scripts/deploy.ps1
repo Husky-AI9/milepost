@@ -58,7 +58,15 @@ function AtLeast($a, $b) {
   return $true
 }
 $nodeOk = ($v[0] -eq 22 -and (AtLeast $v @(22, 23, 4))) -or ($v[0] -eq 24 -and (AtLeast $v @(24, 22, 1))) -or (AtLeast $v @(26, 12, 1))
-if (-not $nodeOk) { Fail "The Forge CLI needs Node.js 22.23.4+, 24.22.1+ or 26.12.1+, and this computer has $nodeVersion. $nodeHelp" }
+if (-not $nodeOk) {
+  # Say which node.exe was found: a version manager (nvm, Volta, fnm) can shadow the one the installer updated.
+  $nodePath = (Get-Command node).Source
+  $hint = $nodeHelp
+  if (Get-Command nvm -ErrorAction SilentlyContinue) { $hint = "Your Node comes from nvm: run 'nvm install 26.14.0' and then 'nvm use 26.14.0' in a terminal, then double-click DEPLOY.cmd again." }
+  elseif (Get-Command volta -ErrorAction SilentlyContinue) { $hint = "Your Node comes from Volta: run 'volta install node@26' in a terminal, then double-click DEPLOY.cmd again." }
+  elseif (Get-Command fnm -ErrorAction SilentlyContinue) { $hint = "Your Node comes from fnm: run 'fnm install 26' and 'fnm default 26' in a terminal, then double-click DEPLOY.cmd again." }
+  Fail "The Forge CLI needs Node.js 22.23.4+, 24.22.1+ or 26.12.1+, and this computer has $nodeVersion at $nodePath. $hint"
+}
 if (-not (Get-Command forge -ErrorAction SilentlyContinue)) {
   Write-Host "Installing the Forge CLI..."
   npm install -g @forge/cli@latest
