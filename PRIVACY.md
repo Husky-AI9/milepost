@@ -1,6 +1,6 @@
 # Milepost privacy policy
 
-Last updated: 2 December 2026
+Last updated: 1 December 2026
 
 This policy covers both editions of Milepost: **Milepost** (Jira, with Confluence as an option) and **Milepost for Jira** (the Marketplace edition, Jira only). Both are Forge apps that run on Atlassian: their code runs on Atlassian's Forge platform, their data is kept in Forge hosted storage for your site, and they have no external network access, so nothing they handle is sent outside Atlassian.
 
@@ -13,7 +13,7 @@ In Forge SQL, for your site only:
 - **Alerts:** the status change, its reason and a drafted update.
 - **Atlassian account IDs:** the milestone owner, who created a milestone and who confirmed or dismissed a suggestion.
 
-Milepost does not store names or email addresses. A drafted update is signed with the owner's display name only when it is shown or emailed; the name is looked up from Atlassian at that moment. (Drafts written by versions before 2 December 2026 may contain the owner's name; they are cleared when that account is updated or closed, see below.)
+Milepost does not store names or email addresses. A drafted update is signed with the owner's display name only when it is shown or emailed; the name is looked up from Atlassian at that moment. (Drafts written by earlier versions of Milepost may contain the owner's name; they are cleared when that account is updated or closed, see below.)
 
 Milepost reads Jira issues and releases (and, in the Confluence edition, Confluence pages) through Atlassian's APIs to forecast milestones. It does not copy them beyond the items above. Milepost for Jira only reads Jira; it never changes issues or releases.
 
