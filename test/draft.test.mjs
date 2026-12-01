@@ -49,7 +49,7 @@ test('teamwork graph object has the documented shape', () => {
   assert.equal(o.url, 'https://x.atlassian.net/browse/PLAT-1');
   assert.equal(o.displayName, 'Milestone: Acme Corp go-live (At risk) · 25 Dec 2026');
   assert.equal(o.createdAt, '2026-11-01T10:00:00.000Z');
-  assert.equal(o['atlassian:document'].type.category, 'document');
+  assert.equal(o['atlassian:document'].type.category, 'DOCUMENT');
   assert.match(o['atlassian:document'].content.text, /Milestone: Acme Corp go-live\.\nType: Customer\. Team: Customer Success\.\nFor: Acme Corp\./);
   assert.match(o['atlassian:document'].content.text, /Forecast: 28 Dec 2026 \(3 days late\)\./);
   const dep = milestoneToGraphObject({ ...m, id: 'd', customer: null, milestoneType: 'launch', offsetDays: -5, dependsOnId: 'r' }, { parentTitle: 'Release 4.2' });

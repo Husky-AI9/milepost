@@ -33,7 +33,8 @@ export function milestoneToGraphObject(m, { baseUrl = '', now = Date.now(), pare
     lastUpdatedAt: toRfc3339(m.updatedAt) || new Date(now).toISOString(),
     permissions: [{ accessControls: [{ principals: [{ type: 'ATLASSIAN_WORKSPACE' }] }] }],
     'atlassian:document': {
-      type: { category: 'document' },
+      // Teamwork Graph's DocumentCategory enum is upper case ('document' is rejected with a 400).
+      type: { category: 'DOCUMENT', mimeType: 'text/plain' },
       content: { mimeType: 'text/plain', text },
     },
   };
