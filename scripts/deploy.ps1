@@ -131,8 +131,18 @@ forge lint
 if ($LASTEXITCODE -ne 0) { Fail "forge lint reported errors (see above)." }
 
 Step "Deploying to $Environment"
-forge deploy -e $Environment
-if ($LASTEXITCODE -ne 0) { Fail "forge deploy failed." }
+# Uploads sometimes drop mid-way (ECONNRESET); try up to three times before giving up.
+$deployed = $false
+for ($attempt = 1; ($attempt -le 3) -and (-not $deployed); $attempt++) {
+  if ($attempt -gt 1) {
+    Write-Host "The upload failed, which is usually a dropped connection. Trying again in 15 seconds (attempt $attempt of 3)..." -ForegroundColor Yellow
+    Start-Sleep -Seconds 15
+    $env:NODE_OPTIONS = '--dns-result-order=ipv4first'
+  }
+  forge deploy -e $Environment
+  if ($LASTEXITCODE -eq 0) { $deployed = $true }
+}
+if (-not $deployed) { Fail "forge deploy failed three times. Check your connection (VPN, proxy or firewall), then double-click DEPLOY.cmd again." }
 
 # ---------------------------------------------------------------- install or upgrade
 Step "Installing into Jira on $Site (confirm the scopes if Forge asks)"
