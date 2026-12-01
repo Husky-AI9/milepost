@@ -2,11 +2,17 @@
 
 **Tagline:** Milestones for Jira that forecast themselves.
 **Category:** Apps for Business Teams
-**Bonus prizes:** Best Agents · Best app with Atlassian MCP · Best apps with Teamwork Graph integration (· Best Marketplace published app, if the listing is approved)
+**Bonus prizes:** Best Agents · Best app with Atlassian MCP · Best apps with Teamwork Graph integration
+**Built with:** Atlassian Forge · Jira · Confluence · Rovo (rovo:agent, rovo:mcp) · Teamwork Graph (graph:connector) · Forge SQL · UI Kit · JavaScript · SVG
 
-> Code: https://github.com/Husky-AI9/milepost
-> Fill in before submitting: YouTube link (3 minutes or less), installation link, Marketplace listing or review-ticket link (optional).
-> The rules say not to rely on invented statistics. Vote counts below are Atlassian's public tickets (checked 30 Nov 2026); dollar figures and dates are the demo's example data, labelled as such.
+| Field | Value |
+|---|---|
+| Video (YouTube, public) | _paste after upload_ |
+| Installation link | _from the developer console › Distribution_ |
+| Code | https://github.com/Husky-AI9/milepost |
+
+> Vote counts below are Atlassian's public tickets (checked 30 Nov 2026). Customers, dollar figures and dates in the video are the demo seed's example data, and the video's end card says so.
+> Not entered: Best Marketplace published app (it needs a Marketplace listing; Jira + Confluence apps can only be listed as paid apps).
 
 ## Inspiration
 
@@ -21,7 +27,7 @@ Milepost makes milestones a first-class, self-forecasting object in Jira:
 - **Forecast from the work.** Each milestone links to the Jira issues, epics or release that deliver it. Its forecast comes from the plan (due date, fix version, sprint, the latest open child of an epic), and its status says why: On track, At risk, Missed, Hit or No forecast.
 - **The ripple.** Milestones can follow each other with an offset in working days ("Support ready, T−5"), or `not_before` for announcements. Track a Jira release and its milestone follows the release date. Move the release and everything that follows it moves, within seconds, up to three levels deep.
 - **See it.** An interactive roadmap with team lanes and dependency connectors, a slip chart (milestone trend analysis) built from daily history, and a visual what-if. The page refreshes itself and flashes what changed. Native UI Kit line, donut and bar charts show the same data.
-- **Why did it move?** Every forecast is recorded once a day with its cause, so "why did the Acme go-live move?" has an answer with dates: "−5 days of slack · Release 4.2 moved 21 Dec 2026 → 28 Dec 2026".
+- **Why did it move?** Every forecast is recorded once a day with its cause, so "why did the Acme go-live move?" has an answer with dates: "−5 days of slack · Release 4.2 moved 22 Dec 2026 → 29 Dec 2026".
 - **What if?** "What if we move 4.2 a week?" shows what breaks and what gains room, without touching Jira.
 - **Alerts with drafts.** When a milestone gets worse, its owner gets an email with the reason, the ripple and a drafted update to the customer or stakeholders.
 - **Check before you commit.** "Can we promise Initech a go-live on 20 Feb?" returns yes / risky / no / unknown from the real plan, with a safer date.
@@ -54,7 +60,21 @@ Design choice: rules decide every date and status. Rovo explains, drafts and sug
 
 **Best Teamwork Graph integration.** `graph:connector` (`atlassian:document`, upsert, incremental). Each milestone is ingested with its type, team, dates, forecast, status, reason, the milestone it follows and the Jira keys behind it, and kept in sync on every re-forecast and hourly, so Rovo Search answers "what's at risk this quarter?".
 
-**Best Marketplace published app.** [Listing / review ticket link]. Note: Jira + Confluence multi-product apps can only be listed as paid apps.
+
+## Testing instructions (for judges)
+
+Use a site with Jira and Confluence, and Rovo for the agent steps (a Forge demo site has all three; free developer sites have no Rovo chat).
+
+1. **Install** with the installation link above, on Jira and Confluence of the same site.
+2. **Load the demo:** Jira › Settings › Apps › **Milepost setup** › *Seed the demo launch plan*. Enter a Jira project key and a Confluence space key, then **Seed demo**. It creates release 4.2, a few issues, ten milestones dated from today and a *Q1 launch plan* page.
+3. **Roadmap:** Jira › Apps › **Milepost**. Hover *Release 4.2* to light up what follows it; try **Slip chart** and **What if?**.
+4. **The live move:** Jira › the project's **Releases** › 4.2 › move the release date one week later. Within about 30 seconds the release is back on track, Support ready, Docs ready and the launch post move five working days, and *Acme Corp go-live* turns At risk. The **Alerts** tab shows the alert and its drafted update; open the milestone for *Why did it move?*.
+5. **Confluence:** on the *Q1 launch plan* page, ••• › Apps › **Scan page for milestones** and confirm the DPA update (it follows Release 4.2). Insert the **Milepost timeline** macro on any page.
+6. **Rovo:** Ask Rovo › choose the **Milepost** agent › "Why did the Acme Corp go-live move?" or "What if we move 4.2 a week?".
+7. **Teamwork Graph (optional):** Atlassian Administration › Apps › Sites › your site › Connected apps › Milepost › **Connections** › Connect. Milestones then appear in Rovo Search.
+8. **MCP (optional):** an org admin turns on the tools on the same Connected apps page (**Tools**), then add `https://mcp.atlassian.com/forge/ca959c7c-7bc9-4ec6-b6e7-0bf5dc96dbd9` as a remote MCP server in Claude, Cursor or Rovo Studio. `skills/milepost/SKILL.md` in the repo tells an agent when to use each tool.
+
+**Reset** on the setup page clears Milepost's data and can delete the demo issues and release. Full notes: the README's *Judge test instructions*.
 
 ## Challenges
 
