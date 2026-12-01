@@ -99,7 +99,10 @@ modules:
   rovo:agent:
     - key: milepost-agent
       name: Milepost
-      description: Knows every milestone (releases, launches, customer go-lives, contracts, audits, events), its forecast from the Jira plan, why it moved, and what moves with it. Ask what's at risk, why a date moved, or what happens if you move a release.
+      description: Knows every milestone (releases, launches, customer go-lives,
+        contracts, audits, events), its forecast from the Jira plan, why it
+        moved, and what moves with it. Ask what's at risk, why a date moved, or
+        what happens if you move a release.
       prompt: |
         You are Milepost, an assistant for product, program and launch managers, team leads and executives.
         You answer questions about milestones (releases, launches, customer go-lives, contracts, audits, events,
@@ -151,10 +154,10 @@ modules:
       name: List milestones
       function: act-list
       actionVerb: GET
-      description: |
-        Lists milestones, riskiest and most valuable first, with type, team, milestone date, forecast, days to spare,
-        status and the reason, owner, the milestone it follows and the Jira work that delivers it. Filter by team,
-        type, status, who it is for, and how many days ahead.
+      description: >
+        Lists milestones, riskiest first, with type, team, date, forecast, days
+        to spare, status and why, and the Jira work behind each. Filter by team,
+        type, status, who it is for, or days ahead.
       inputs:
         team:
           title: Team
@@ -170,7 +173,8 @@ modules:
           title: Status
           type: string
           required: false
-          description: One of open, on_track, at_risk, broken (missed), kept (hit), no_date, all. Defaults to all.
+          description: One of open, on_track, at_risk, broken (missed), kept (hit),
+            no_date, all. Defaults to all.
         windowDays:
           title: Window in days
           type: integer
@@ -258,7 +262,8 @@ modules:
           title: Shift in days
           type: integer
           required: false
-          description: Calendar days to move it instead of a date; 7 = a week later, -7 = a week earlier.
+          description: Calendar days to move it instead of a date; 7 = a week later, -7 =
+            a week earlier.
     - key: exposure-for-issue
       name: Exposure for an issue
       function: act-exposure
@@ -290,7 +295,8 @@ modules:
           title: Milestone date
           type: string
           required: false
-          description: YYYY-MM-DD. Leave empty when it follows another milestone with an offset.
+          description: YYYY-MM-DD. Leave empty when it follows another milestone with an
+            offset.
         type:
           title: Type
           type: string
@@ -320,12 +326,14 @@ modules:
           title: Offset in working days
           type: integer
           required: false
-          description: Working days from that milestone's date; -5 = five working days before.
+          description: Working days from that milestone's date; -5 = five working days
+            before.
         timing:
           title: Timing
           type: string
           required: false
-          description: by (done by its date, default) or not_before (must not happen before the milestone it follows ships).
+          description: by (done by its date, default) or not_before (must not happen
+            before the milestone it follows ships).
         source:
           title: Source
           type: string
@@ -343,7 +351,8 @@ modules:
           title: Milestone
           type: string
           required: false
-          description: The milestone to write about, by name or id. Leave empty for a stakeholder update of everything.
+          description: The milestone to write about, by name or id. Leave empty for a
+            stakeholder update of everything.
         audience:
           title: Audience
           type: string
@@ -479,8 +488,7 @@ permissions:
     - storage:app
 
 app:
-  # Run `forge register` to replace this with your own app id.
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/ca959c7c-7bc9-4ec6-b6e7-0bf5dc96dbd9
   runtime:
     name: nodejs24.x
     memoryMB: 256
