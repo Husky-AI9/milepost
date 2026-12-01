@@ -151,7 +151,7 @@ src/frame/        the chart frame's script
 static/           the frame's HTML and CSS, icons
 ```
 
-**Runs on Atlassian:** no `permissions.external`, so no data leaves Atlassian. The `manage:jira-project` scope is there for one thing: the demo seed creates (and Reset deletes) the demo release, and Jira only lets apps create versions with that scope. Anything shown in Confluence (the macro, the byline, the pickers in capture) is filtered to milestones whose Jira work the viewer can see, checked as that viewer and failing closed.
+**Runs on Atlassian:** no `permissions.external`, so no data leaves Atlassian. What Milepost stores, and how to delete it: [PRIVACY.md](PRIVACY.md). The `manage:jira-project` scope is there for one thing: the demo seed creates (and Reset deletes) the demo release, and Jira only lets apps create versions with that scope. Anything shown in Confluence (the macro, the byline, the pickers in capture) is filtered to milestones whose Jira work the viewer can see, checked as that viewer and failing closed.
 
 ## Known limits
 
