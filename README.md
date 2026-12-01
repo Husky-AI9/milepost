@@ -28,7 +28,7 @@ Both are still "Under consideration" (checked 30 Nov 2026). A milestone marker o
 | **Sync releases** | Jira versions | Track a Jira release and its milestone takes the release date and the work in the release. Change, release, unrelease or delete the version in Jira and Milepost follows. |
 | **Ripple** | Triggers | A change to a due date, fix version, sprint, status or parent re-forecasts every milestone on that work, then the milestones that follow them (up to three levels), within seconds. An hourly sweep catches the rest. |
 | **See** | Jira › Apps › Milepost | An interactive roadmap (below), a slip chart of five weeks of forecasts, a what-if, native trend and status charts, alerts, suggestions and the full list. Refreshes itself every 30 seconds and flashes what changed. |
-| **Ask why** | Detail view, Rovo | "Why did the Acme go-live move?" lists every recorded change, newest first: "−5 days of slack · Release 4.2 moved 21 Dec 2026 → 28 Dec 2026". |
+| **Ask why** | Detail view, Rovo | "Why did the Acme go-live move?" lists every recorded change, newest first: "−5 days of slack · Release 4.2 moved 22 Dec 2026 → 29 Dec 2026". |
 | **What if** | Chart, Milestones page, Rovo | "What if we move 4.2 a week?" previews what breaks, what gains room and what doesn't change, without touching Jira. |
 | **Alert** | Owner email + Alerts tab | When a milestone gets worse (or is hit), its owner gets a Jira email with the reason, the ripple, and a drafted update to the customer or stakeholders. |
 | **Check first** | Issue panel, page, Rovo, MCP | "Can we promise Initech a go-live on 20 Feb?" → yes / risky / no / unknown, with reasons and a safer date. |
