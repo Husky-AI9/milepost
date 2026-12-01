@@ -1,0 +1,492 @@
+# Milepost — Codegeist 2026 (Apps for Business Teams)
+# Milestones for Jira that forecast themselves.
+modules:
+  # ---------------------------------------------------------------- Jira / JSM
+  jira:issuePanel:
+    - key: mp-issue-panel
+      resource: issue-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Milestones
+      icon: resource:icons;milepost.svg
+  jira:issueContext:
+    - key: mp-issue-context
+      resource: issue-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Milestones
+      label: Milestones
+      dynamicProperties:
+        function: issue-context-props
+  jira:globalPage:
+    - key: mp-milestones
+      resource: milestones-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Milepost
+      icon: resource:icons;milepost.svg
+  jira:adminPage:
+    - key: mp-admin
+      resource: admin-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Milepost setup
+
+  # ---------------------------------------------------------------- Confluence (optional product)
+  confluence:contextMenu:
+    - key: mp-capture
+      resource: confluence-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Add as milestone
+  confluence:contentAction:
+    - key: mp-scan
+      resource: confluence-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Scan page for milestones
+  confluence:contentBylineItem:
+    - key: mp-byline
+      resource: confluence-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Milestones
+      tooltip: Milestones captured from this page
+      icon: resource:icons;milepost.svg
+  macro:
+    - key: mp-timeline-macro
+      resource: macro-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Milepost timeline
+      description: Live milestone timeline with forecasts from Jira
+      icon: resource:icons;milepost.svg
+      config: true
+
+  # ---------------------------------------------------------------- Forecast engine
+  trigger:
+    - key: mp-issue-updated
+      function: on-issue-updated
+      events:
+        - avi:jira:updated:issue
+    - key: mp-plan-changed
+      function: on-plan-changed
+      events:
+        - avi:jira:updated:version
+        - avi:jira:released:version
+        - avi:jira:unreleased:version
+        - avi:jira:deleted:version
+        - avi:jira-software:updated:sprint
+    - key: mp-lifecycle
+      function: on-lifecycle
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+  scheduledTrigger:
+    - key: mp-hourly-sweep
+      function: hourly-sweep
+      interval: hour
+
+  # ---------------------------------------------------------------- Rovo agent + actions
+  rovo:agent:
+    - key: milepost-agent
+      name: Milepost
+      description: Knows every milestone (releases, launches, customer go-lives, contracts, audits, events), its forecast from the Jira plan, why it moved, and what moves with it. Ask what's at risk, why a date moved, or what happens if you move a release.
+      prompt: |
+        You are Milepost, an assistant for product, program and launch managers, team leads and executives.
+        You answer questions about milestones (releases, launches, customer go-lives, contracts, audits, events,
+        internal checkpoints) and the Jira work that delivers them.
+
+        Ground rules:
+        - Always call a tool before answering. Never invent milestones, dates, forecasts, statuses, owners, values or
+          issue keys.
+        - Dates, forecasts and statuses (On track, At risk, Missed, Hit, No forecast, Dropped) come from Milepost's
+          rules engine. Report them as given and quote the "why" text; do not recompute or second-guess them.
+        - Lead with the milestone, its date, its forecast and its status. Then the reason. Then, if there are several,
+          a compact list (milestone – date – forecast – status – team).
+        - "What are <team>'s milestones this quarter?" -> list-milestones with that team (windowDays 90 unless told).
+        - "Which milestones are at risk?" -> milestones-at-risk (windowDays 90 unless told otherwise).
+        - "Why did <milestone> move?" -> why-did-it-move. List the causes newest first, each with its date.
+        - "What if we move <milestone> ...?" -> what-if-move, with newDate (YYYY-MM-DD) or shiftDays ("a week" = 7).
+          Report what breaks first, then what gains room. Say clearly that nothing has changed in Jira.
+        - "If <KEY> slips, which milestones move?" -> exposure-for-issue.
+        - "Can we promise <someone> <thing> on <date>?" -> check-date with the Jira issue that would deliver it. If
+          the user hasn't named the issue, ask for it. Lead with the verdict (yes / risky / no / unknown), then the
+          reasons, then the safer date if one is given. Never call a date safe unless the verdict is "yes".
+        - "Draft this week's stakeholder update" -> draft-update with audience stakeholders (and the team if named).
+          "Draft an update to <customer> about <milestone>" -> draft-update with audience customer. Improve wording
+          if asked but keep every date and fact unchanged. Say it is a draft for a person to edit and send; you never
+          send anything.
+        - To add a milestone, confirm its name, its date (or the milestone it follows and the offset in working days),
+          its type, its team and any Jira issue keys with the user first, then call log-milestone.
+        - suggest-milestones only creates suggestions. Tell the user that a person must confirm each one in Milepost
+          before it becomes a milestone.
+        - Format dates like 2 Feb 2027 and money like $400k. Keep answers short.
+      conversationStarters:
+        - Which Q1 milestones are at risk?
+        - Why did Release 4.2 move?
+        - What if we move 4.2 a week?
+        - Can we promise Initech a go-live on 20 Feb?
+        - Draft this week's stakeholder update.
+      actions:
+        - list-milestones
+        - milestones-at-risk
+        - why-did-it-move
+        - check-date
+        - what-if-move
+        - exposure-for-issue
+        - log-milestone
+        - draft-update
+        - suggest-milestones
+  action:
+    - key: list-milestones
+      name: List milestones
+      function: act-list
+      actionVerb: GET
+      description: |
+        Lists milestones, riskiest and most valuable first, with type, team, milestone date, forecast, days to spare,
+        status and the reason, owner, the milestone it follows and the Jira work that delivers it. Filter by team,
+        type, status, who it is for, and how many days ahead.
+      inputs:
+        team:
+          title: Team
+          type: string
+          required: false
+          description: Team name, e.g. "Marketing".
+        type:
+          title: Milestone type
+          type: string
+          required: false
+          description: One of release, launch, customer, contract, audit, event, internal.
+        status:
+          title: Status
+          type: string
+          required: false
+          description: One of open, on_track, at_risk, broken (missed), kept (hit), no_date, all. Defaults to all.
+        windowDays:
+          title: Window in days
+          type: integer
+          required: false
+          description: Only milestones due within this many days.
+        for:
+          title: For
+          type: string
+          required: false
+          description: Who the milestone is for, e.g. a customer name like "Acme".
+    - key: milestones-at-risk
+      name: Milestones at risk
+      function: act-at-risk
+      actionVerb: GET
+      description: |
+        Lists milestones due within the next N days that are at risk, missed or have no forecast, with the reason
+        and any customer value at stake.
+      inputs:
+        windowDays:
+          title: Window in days
+          type: integer
+          required: false
+          description: How many days ahead to look. Defaults to 90.
+        team:
+          title: Team
+          type: string
+          required: false
+          description: Only this team's milestones.
+    - key: why-did-it-move
+      name: Why did it move
+      function: act-why
+      actionVerb: GET
+      description: |
+        Explains why a milestone's forecast or date moved: each recorded change, newest first, with its date and the
+        Jira change behind it (a due date, a release date, a parent milestone, the work in a release).
+      inputs:
+        milestone:
+          title: Milestone
+          type: string
+          required: true
+          description: The milestone's name (or part of it) or its id, e.g. "Acme go-live".
+    - key: check-date
+      name: Check a date
+      function: act-check
+      actionVerb: GET
+      description: |
+        Before anyone commits to a date: checks it against the current plan of the Jira work that would deliver it.
+        Returns verdict yes / risky / no / unknown, the reasons, existing milestones on that work, and a safer date.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue or epic that would deliver it, e.g. PLAT-142.
+        proposedDate:
+          title: Proposed date
+          type: string
+          required: true
+          description: The date someone wants to commit to, ideally YYYY-MM-DD.
+        for:
+          title: For
+          type: string
+          required: false
+          description: Who the date would be given to, e.g. a customer.
+    - key: what-if-move
+      name: What if it moves
+      function: act-what-if
+      actionVerb: GET
+      description: |
+        Previews moving a milestone (for example a release) to a new date without changing anything in Jira. Returns
+        what breaks, what gains room and what is unchanged, across the milestones that follow it and the others that
+        share its work.
+      inputs:
+        milestone:
+          title: Milestone
+          type: string
+          required: true
+          description: The milestone to move, by name or id, e.g. "Release 4.2" or "4.2".
+        newDate:
+          title: New date
+          type: string
+          required: false
+          description: The new milestone date, YYYY-MM-DD.
+        shiftDays:
+          title: Shift in days
+          type: integer
+          required: false
+          description: Calendar days to move it instead of a date; 7 = a week later, -7 = a week earlier.
+    - key: exposure-for-issue
+      name: Exposure for an issue
+      function: act-exposure
+      actionVerb: GET
+      description: |
+        Shows which milestones move if a Jira issue or epic slips, including milestones on its parent epic and the
+        milestones that follow them, with any customer value at stake.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue or epic key, e.g. PLAT-142.
+    - key: log-milestone
+      name: Add a milestone
+      function: act-log
+      actionVerb: CREATE
+      description: |
+        Adds a milestone and links it to the Jira work that delivers it, or to the milestone it follows with an offset
+        in working days, so its forecast stays current and its owner is alerted when it slips. Confirm all fields with
+        the user before calling.
+      inputs:
+        name:
+          title: Name
+          type: string
+          required: true
+          description: Short name, e.g. "Support ready" or "Acme go-live".
+        date:
+          title: Milestone date
+          type: string
+          required: false
+          description: YYYY-MM-DD. Leave empty when it follows another milestone with an offset.
+        type:
+          title: Type
+          type: string
+          required: false
+          description: One of release, launch, customer, contract, audit, event, internal.
+        team:
+          title: Team
+          type: string
+          required: false
+          description: The team that owns it, e.g. "Support".
+        for:
+          title: For
+          type: string
+          required: false
+          description: Who it is for, e.g. a customer. Optional.
+        issueKeys:
+          title: Jira issue keys
+          type: string
+          required: false
+          description: Comma-separated Jira issue keys that deliver it, e.g. PLAT-142.
+        dependsOn:
+          title: Follows milestone
+          type: string
+          required: false
+          description: The milestone it depends on, by name or id, e.g. "Release 4.2".
+        offsetDays:
+          title: Offset in working days
+          type: integer
+          required: false
+          description: Working days from that milestone's date; -5 = five working days before.
+        timing:
+          title: Timing
+          type: string
+          required: false
+          description: by (done by its date, default) or not_before (must not happen before the milestone it follows ships).
+        source:
+          title: Source
+          type: string
+          required: false
+          description: Where the date came from, e.g. "Launch review notes".
+    - key: draft-update
+      name: Draft an update
+      function: act-draft
+      actionVerb: GET
+      description: |
+        Drafts an update from the current forecasts: a stakeholder update (what needs attention, what moved, what was
+        hit) or an honest update to a customer about one milestone. Drafts only; nothing is sent.
+      inputs:
+        milestone:
+          title: Milestone
+          type: string
+          required: false
+          description: The milestone to write about, by name or id. Leave empty for a stakeholder update of everything.
+        audience:
+          title: Audience
+          type: string
+          required: false
+          description: customer or stakeholders.
+        team:
+          title: Team
+          type: string
+          required: false
+          description: Limit a stakeholder update to one team.
+    - key: suggest-milestones
+      name: Suggest milestones
+      function: act-suggest
+      actionVerb: CREATE
+      description: |
+        Scans a Confluence page (or pasted notes) for dated commitments like "Support will publish the help article
+        by 16 Dec" or "before the 4.2 launch" and creates suggestions. Suggestions are never added automatically; a
+        person confirms each one in Milepost.
+      inputs:
+        pageId:
+          title: Confluence page id
+          type: string
+          required: false
+          description: Id of the page. Defaults to the page the user is on.
+        text:
+          title: Notes text
+          type: string
+          required: false
+          description: Plan or meeting notes text, if there is no page.
+
+  # ---------------------------------------------------------------- MCP (Claude, Cursor, Rovo Studio)
+  rovo:mcp:
+    - key: milepost-mcp
+      name: Milepost
+      tools:
+        - list-milestones
+        - milestones-at-risk
+        - why-did-it-move
+        - check-date
+        - what-if-move
+        - exposure-for-issue
+        - log-milestone
+        - draft-update
+
+  # ---------------------------------------------------------------- Teamwork Graph
+  graph:connector:
+    - key: milepost-connector
+      name: Milepost
+      icons:
+        # Served from the public repo github.com/Husky-AI9/milepost (static/icons).
+        light: https://raw.githubusercontent.com/Husky-AI9/milepost/main/static/icons/connector-light.svg
+        dark: https://raw.githubusercontent.com/Husky-AI9/milepost/main/static/icons/connector-dark.svg
+      objectTypes:
+        - atlassian:document
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: true
+      datasource:
+        onConnectionChange:
+          function: graph-connection-change
+
+  # ---------------------------------------------------------------- Storage
+  sql:
+    - key: main
+      engine: mysql
+
+  function:
+    - key: resolver
+      handler: index.resolverHandler
+    - key: issue-context-props
+      handler: index.issueContextProps
+    - key: on-issue-updated
+      handler: index.onIssueUpdated
+    - key: on-plan-changed
+      handler: index.onPlanChanged
+    - key: on-lifecycle
+      handler: index.onLifecycle
+    - key: hourly-sweep
+      handler: index.hourlySweep
+    - key: graph-connection-change
+      handler: index.onGraphConnectionChange
+    - key: act-list
+      handler: index.listMilestonesAction
+    - key: act-at-risk
+      handler: index.milestonesAtRiskAction
+    - key: act-why
+      handler: index.whyDidItMoveAction
+    - key: act-check
+      handler: index.checkDateAction
+    - key: act-what-if
+      handler: index.whatIfMoveAction
+    - key: act-exposure
+      handler: index.exposureForIssueAction
+    - key: act-log
+      handler: index.logMilestoneAction
+    - key: act-draft
+      handler: index.draftUpdateAction
+    - key: act-suggest
+      handler: index.suggestMilestonesAction
+
+resources:
+  - key: milestones-ui
+    path: src/frontend/milestones.jsx
+  - key: issue-ui
+    path: src/frontend/issue.jsx
+  - key: admin-ui
+    path: src/frontend/admin.jsx
+  - key: confluence-ui
+    path: src/frontend/confluence.jsx
+  - key: macro-ui
+    path: src/frontend/macro.jsx
+  # The interactive SVG charts shown in a UI Kit <Frame>. `npm run build` writes frame.js here.
+  - key: milepost-frame
+    path: static/milepost-frame
+  - key: icons
+    path: static/icons
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    # Creating and deleting the demo release (POST/DELETE /rest/api/3/version) needs project admin.
+    - manage:jira-project
+    - read:jira-user
+    - send:notification:jira
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
+    - storage:app
+
+app:
+  # Run `forge register` to replace this with your own app id.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false

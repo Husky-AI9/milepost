@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milepost charts</title>
+<link rel="stylesheet" href="./frame.css">
+</head>
+<body>
+<main id="mp-app" class="mp-app" data-mode="full">
+  <div class="mp-toolbar">
+    <div class="mp-tabs" role="tablist" aria-label="Chart">
+      <button type="button" role="tab" id="mp-tab-roadmap" data-view="roadmap" aria-selected="true" aria-controls="mp-chart">Roadmap</button>
+      <button type="button" role="tab" id="mp-tab-slip" data-view="slip" aria-selected="false" aria-controls="mp-chart">Slip chart</button>
+      <button type="button" role="tab" id="mp-tab-whatif" data-view="whatif" aria-selected="false" aria-controls="mp-chart">What if?</button>
+    </div>
+    <div class="mp-controls" data-for="roadmap">
+      <label class="mp-field">Group by
+        <select id="mp-group">
+          <option value="team">Team</option>
+          <option value="type">Type</option>
+        </select>
+      </label>
+      <label class="mp-check"><input type="checkbox" id="mp-moves" checked> Show moves</label>
+      <button type="button" id="mp-replay" class="mp-btn">Replay</button>
+    </div>
+    <div class="mp-controls" data-for="whatif" hidden>
+      <label class="mp-field">Move
+        <select id="mp-target"></select>
+      </label>
+      <label class="mp-field">to
+        <input type="date" id="mp-date">
+      </label>
+      <button type="button" class="mp-btn" data-shift="-7">−1 week</button>
+      <button type="button" class="mp-btn" data-shift="7">+1 week</button>
+      <button type="button" class="mp-btn" data-shift="14">+2 weeks</button>
+    </div>
+  </div>
+  <div id="mp-summary" class="mp-summary" aria-live="polite"></div>
+  <div id="mp-chart" class="mp-chart-wrap" role="tabpanel" aria-labelledby="mp-tab-roadmap">
+    <p class="mp-loading">Loading the forecast…</p>
+  </div>
+  <div id="mp-tip" class="mp-tip" role="tooltip" hidden></div>
+</main>
+<script src="./frame.js"></script>
+</body>
+</html>

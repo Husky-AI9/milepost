@@ -1,0 +1,148 @@
+/* Milepost chart frame. The SVGs carry light-theme colours as presentation attributes;
+   these rules add layout, motion, interaction and Jira's dark theme. No inline styles,
+   so the frame runs under Forge's default content security policy. */
+:root {
+  --mp-fg: #172B4D;
+  --mp-fg2: #505F79;
+  --mp-border: #DCDFE4;
+  --mp-surface: #FFFFFF;
+  --mp-subtle: #F7F8F9;
+  --mp-accent: #0C66E4;
+  --mp-tip-bg: #172B4D;
+  --mp-tip-fg: #FFFFFF;
+  color-scheme: light;
+}
+html[data-color-mode="dark"] {
+  --mp-fg: #DEE4EA;
+  --mp-fg2: #9FADBC;
+  --mp-border: #38414A;
+  --mp-surface: #1D2125;
+  --mp-subtle: #22272B;
+  --mp-accent: #579DFF;
+  --mp-tip-bg: #DEE4EA;
+  --mp-tip-fg: #1D2125;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: transparent; }
+body {
+  font: 14px/1.43 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--mp-fg);
+}
+.mp-app { padding: 4px 0 8px; }
+
+/* toolbar */
+.mp-toolbar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.mp-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--mp-subtle); border: 1px solid var(--mp-border); }
+.mp-tabs button {
+  appearance: none; border: 0; background: transparent; color: var(--mp-fg2); font: inherit; font-weight: 600;
+  padding: 6px 14px; border-radius: 6px; cursor: pointer; min-height: 32px;
+}
+.mp-tabs button[aria-selected="true"] { background: var(--mp-surface); color: var(--mp-fg); box-shadow: 0 1px 2px rgba(9, 30, 66, .2); }
+.mp-tabs button:focus-visible, .mp-btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--mp-accent); outline-offset: 2px; }
+.mp-controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.mp-controls[hidden] { display: none; }
+.mp-field { display: inline-flex; gap: 6px; align-items: center; color: var(--mp-fg2); font-weight: 600; font-size: 12px; }
+.mp-field select, .mp-field input {
+  font: inherit; font-size: 14px; font-weight: 400; color: var(--mp-fg); background: var(--mp-surface);
+  border: 1px solid #8C8F97; border-radius: 4px; padding: 5px 8px; min-height: 32px; max-width: 280px;
+}
+.mp-check { display: inline-flex; gap: 6px; align-items: center; color: var(--mp-fg2); font-size: 13px; cursor: pointer; }
+.mp-btn {
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--mp-fg); background: var(--mp-subtle);
+  border: 1px solid var(--mp-border); border-radius: 4px; padding: 5px 12px; min-height: 32px; cursor: pointer;
+}
+.mp-btn:hover { background: var(--mp-border); }
+
+/* summary chips */
+.mp-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 28px; margin-bottom: 8px; color: var(--mp-fg2); }
+.mp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; background: var(--mp-subtle); color: var(--mp-fg); border: 1px solid var(--mp-border); }
+.mp-chip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; transform: rotate(45deg); }
+.mp-chip.break { background: #FFECEB; color: #AE2E24; border-color: #FFD5D2; }
+.mp-chip.gain { background: #DCFFF1; color: #216E4E; border-color: #BAF3DB; }
+.mp-chip.tight { background: #FFF7D6; color: #7F5F01; border-color: #F8E6A0; }
+.mp-dot-at_risk { background: #E56910; } .mp-dot-broken { background: #C9372C; } .mp-dot-on_track { background: #1F845A; }
+.mp-dot-kept { background: #6E5DC6; } .mp-dot-no_date { background: #758195; }
+.mp-sentence { flex-basis: 100%; font-size: 13px; color: var(--mp-fg2); }
+
+/* chart */
+.mp-chart-wrap { overflow-x: auto; border: 1px solid var(--mp-border); border-radius: 8px; background: var(--mp-surface); }
+.mp-chart-wrap svg { display: block; width: 100%; min-width: 880px; height: auto; }
+.mp-loading { padding: 48px; text-align: center; color: var(--mp-fg2); margin: 0; }
+.mp-row { cursor: pointer; outline: none; }
+.mp-row .mp-hit { transition: fill .15s; }
+.mp-row:hover .mp-hit, .mp-row:focus-visible .mp-hit { fill: rgba(12, 102, 228, .06); }
+.mp-row:focus-visible .mp-hit { stroke: var(--mp-accent); stroke-width: 2; }
+.mp-dim .mp-row:not(.mp-on), .mp-dim .mp-link:not(.mp-on) { opacity: .28; transition: opacity .2s; }
+.mp-dim .mp-on .mp-dia { stroke-width: 3; }
+.mp-link.mp-on { stroke: var(--mp-accent); stroke-width: 2.2; }
+
+/* tooltip (text only, built with textContent) */
+.mp-tip {
+  position: fixed; z-index: 10; max-width: 340px; pointer-events: none; padding: 10px 12px; border-radius: 6px;
+  background: var(--mp-tip-bg); color: var(--mp-tip-fg); font-size: 12.5px; line-height: 1.45; box-shadow: 0 8px 24px rgba(9, 30, 66, .3);
+}
+.mp-tip[hidden] { display: none; }
+.mp-tip strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.mp-tip .mp-tip-status { display: inline-block; margin: 4px 0; padding: 0 6px; border-radius: 3px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: rgba(255, 255, 255, .16); }
+.mp-tip .mp-tip-why { margin-top: 6px; opacity: .85; }
+
+/* motion: bars grow, diamonds pop, connectors and move arrows draw in, row by row */
+.mp-animate .mp-bar { transform-box: fill-box; transform-origin: 0 50%; animation: mp-grow .75s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+.mp-animate .mp-dia { transform-box: fill-box; transform-origin: 50% 50%; animation: mp-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(var(--i, 0) * 55ms + 350ms); }
+.mp-animate .mp-dot, .mp-animate .mp-slack, .mp-animate .mp-ghost, .mp-animate .mp-move-label { animation: mp-fade .4s ease-out both; animation-delay: calc(var(--i, 0) * 55ms + 650ms); }
+.mp-animate .mp-move { stroke-dasharray: 240; animation: mp-draw .9s ease-out both; animation-delay: calc(var(--i, 0) * 55ms + 800ms); }
+.mp-animate .mp-links { animation: mp-fade .8s ease-out both; animation-delay: .9s; }
+.mp-animate .mp-series { stroke-dasharray: 2400; animation: mp-draw 1.6s ease-in-out both; }
+.mp-animate .mp-today { animation: mp-fade .6s ease-out both; }
+/* after a refresh, only the rows that changed replay their motion and flash */
+.mp-changes .mp-changed .mp-bar { transform-box: fill-box; transform-origin: 0 50%; animation: mp-grow .8s cubic-bezier(.2, .8, .2, 1) both; }
+.mp-changes .mp-changed .mp-move { stroke-dasharray: 240; animation: mp-draw 1s ease-out .3s both; }
+.mp-changes .mp-changed .mp-dia { transform-box: fill-box; transform-origin: 50% 50%; animation: mp-pop .55s cubic-bezier(.3, 1.6, .5, 1) .6s both; }
+.mp-flash { animation: mp-flash 3s ease-out both; }
+@keyframes mp-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes mp-pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+@keyframes mp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mp-draw { from { stroke-dashoffset: 240; } to { stroke-dashoffset: 0; } }
+.mp-animate .mp-series { animation-name: mp-draw-long; }
+@keyframes mp-draw-long { from { stroke-dashoffset: 2400; } to { stroke-dashoffset: 0; } }
+@keyframes mp-flash { 0%, 30% { fill: #FFE7A3; } 100% { fill: #FFF7D6; } }
+@media (prefers-reduced-motion: reduce) {
+  .mp-animate *, .mp-changes *, .mp-flash { animation: none !important; }
+}
+
+/* dark theme for the SVGs (CSS beats presentation attributes) */
+html[data-color-mode="dark"] .mp-bg { fill: #1D2125; }
+html[data-color-mode="dark"] .mp-fg { fill: #DEE4EA; }
+html[data-color-mode="dark"] .mp-fg2 { fill: #9FADBC; }
+html[data-color-mode="dark"] .mp-fg3 { fill: #8C9BAB; }
+html[data-color-mode="dark"] .mp-grid { stroke: #2C333A; }
+html[data-color-mode="dark"] .mp-grid2 { stroke: #3A444D; }
+html[data-color-mode="dark"] .mp-band { fill: #22272B; }
+html[data-color-mode="dark"] .mp-lane, html[data-color-mode="dark"] .mp-plot { fill: #282E33; }
+html[data-color-mode="dark"] .mp-link-stroke { stroke: #738496; }
+html[data-color-mode="dark"] .mp-arrowhead { fill: #8C9BAB; }
+html[data-color-mode="dark"] .mp-dia { stroke: #1D2125; }
+html[data-color-mode="dark"] .mp-dot { fill: #1D2125; stroke: #DEE4EA; }
+html[data-color-mode="dark"] .mp-surface { fill: #1D2125; }
+html[data-color-mode="dark"] .mp-ghost { fill: #1D2125; stroke: #8C9BAB; }
+html[data-color-mode="dark"] .mp-move-label { stroke: #1D2125; }
+html[data-color-mode="dark"] .mp-spare { fill: #164B35; }
+html[data-color-mode="dark"] .mp-rowbg.mp-flash, html[data-color-mode="dark"] .mp-flash { fill: #3D2E00; animation: none; }
+html[data-color-mode="dark"] .mp-tint-breaks { fill: #42221F; }
+html[data-color-mode="dark"] .mp-tint-gains { fill: #1C3329; }
+html[data-color-mode="dark"] .mp-pill-on_track-bg { fill: #164B35; }
+html[data-color-mode="dark"] .mp-pill-at_risk-bg { fill: #5F3811; }
+html[data-color-mode="dark"] .mp-pill-broken-bg { fill: #5D1F1A; }
+html[data-color-mode="dark"] .mp-pill-kept-bg { fill: #352C63; }
+html[data-color-mode="dark"] .mp-pill-no_date-bg, html[data-color-mode="dark"] .mp-pill-cancelled-bg { fill: #2C333A; }
+html[data-color-mode="dark"] .mp-pill text { fill: #DEE4EA; }
+html[data-color-mode="dark"] .mp-chip.break { background: #42221F; color: #FD9891; border-color: #5D1F1A; }
+html[data-color-mode="dark"] .mp-chip.gain { background: #1C3329; color: #7EE2B8; border-color: #164B35; }
+html[data-color-mode="dark"] .mp-chip.tight { background: #332E1B; color: #F5CD47; border-color: #533F04; }
+
+/* compact (issue panel, macros) */
+.mp-app[data-mode="issue"] .mp-toolbar, .mp-app[data-mode="readonly"] [data-view="whatif"], .mp-app[data-mode="readonly"] .mp-controls[data-for="whatif"] { display: none; }
+.mp-app[data-mode="issue"] .mp-chart-wrap svg { min-width: 720px; }
+html[data-color-mode="dark"] .mp-hatch-bg { fill: #42221F; }
+html[data-color-mode="dark"] .mp-stroke-fg { stroke: #DEE4EA; }

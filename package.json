@@ -1,0 +1,33 @@
+{
+  "name": "milepost",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Milestones for Jira that forecast themselves: releases, launches, customer go-lives, audits and events, each forecast from the Jira work behind it, with the ripple when a date moves.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node test/smoke/run.mjs",
+    "charts": "node scripts/render-charts.mjs",
+    "build": "esbuild src/frame/main.js --bundle --minify --format=iife --platform=browser --target=es2020 --legal-comments=none --outfile=static/milepost-frame/frame.js",
+    "build:frame-test": "esbuild src/frame/main.js --bundle --format=iife --platform=browser --target=es2020 --alias:@forge/bridge=./test/frame/bridge-stub.js --outfile=test/frame/out/frame.js",
+    "pin": "node scripts/pin-deps.mjs",
+    "lint": "forge lint",
+    "deploy": "npm run build && forge deploy",
+    "deploy:all": "powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1"
+  },
+  "dependencies": {
+    "@forge/api": "latest",
+    "@forge/bridge": "latest",
+    "@forge/react": "^11.2.0",
+    "@forge/resolver": "latest",
+    "@forge/sql": "latest",
+    "@forge/teamwork-graph": "latest",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
