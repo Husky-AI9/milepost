@@ -4,7 +4,8 @@
 **Category:** Apps for Business Teams
 **Bonus prizes:** Best Agents · Best app with Atlassian MCP · Best apps with Teamwork Graph integration (· Best Marketplace published app, if the listing is approved)
 
-> Fill in before submitting: YouTube link (3 minutes or less), installation link, repo link, Marketplace listing or review-ticket link.
+> Code: https://github.com/Husky-AI9/milepost
+> Fill in before submitting: YouTube link (3 minutes or less), installation link, Marketplace listing or review-ticket link (optional).
 > The rules say not to rely on invented statistics. Vote counts below are Atlassian's public tickets (checked 30 Nov 2026); dollar figures and dates are the demo's example data, labelled as such.
 
 ## Inspiration
