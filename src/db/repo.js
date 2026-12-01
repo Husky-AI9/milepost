@@ -264,6 +264,7 @@ function mapAlert(r) {
     message: r.message,
     draftSubject: r.draft_subject,
     draftBody: r.draft_body,
+    ownerAccountId: r.owner_account_id || null,
     triggerRef: r.trigger_ref,
     emailed: !!Number(r.emailed),
     acknowledged: !!Number(r.acknowledged),
@@ -280,7 +281,7 @@ export async function listAlerts({ limit = 20, includeAcknowledged = false, mile
     params.push(milestoneId);
   }
   const rows = await q(
-    `SELECT a.*, c.customer, c.title FROM alerts a LEFT JOIN commitments c ON c.id = a.commitment_id
+    `SELECT a.*, c.customer, c.title, c.owner_account_id FROM alerts a LEFT JOIN commitments c ON c.id = a.commitment_id
      ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY a.created_at DESC LIMIT ${Math.min(Number(limit) || 20, 100)}`,
     ...params,
   );
@@ -407,6 +408,48 @@ export async function getJsonSetting(k, fallback) {
     return raw ? JSON.parse(raw) : fallback;
   } catch {
     return fallback;
+  }
+}
+
+// ---------- personal data (see services/privacy.js) ----------
+
+/** Every Atlassian account id Milepost keeps, with when it was last stored. */
+export async function storedAccounts() {
+  const seen = new Map();
+  const add = (rows) => {
+    for (const r of rows) {
+      const id = r.account_id;
+      if (!id) continue;
+      const at = String(r.at || '');
+      if (!seen.has(id) || at > seen.get(id)) seen.set(id, at);
+    }
+  };
+  add(await q("SELECT owner_account_id AS account_id, MAX(updated_at) AS at FROM commitments WHERE owner_account_id IS NOT NULL AND owner_account_id <> '' GROUP BY owner_account_id"));
+  add(await q("SELECT created_by AS account_id, MAX(updated_at) AS at FROM commitments WHERE created_by IS NOT NULL AND created_by <> '' GROUP BY created_by"));
+  add(await q("SELECT decided_by AS account_id, MAX(decided_at) AS at FROM suggestions WHERE decided_by IS NOT NULL AND decided_by <> '' GROUP BY decided_by"));
+  return [...seen].map(([accountId, updatedAt]) => ({ accountId, updatedAt }));
+}
+
+/** Clears drafted updates on milestones these people own (older drafts were signed with the owner's name). */
+export async function clearDraftsForOwners(accountIds) {
+  for (let i = 0; i < accountIds.length; i += 50) {
+    const ids = accountIds.slice(i, i + 50);
+    await q(
+      `UPDATE alerts SET draft_subject = NULL, draft_body = NULL
+       WHERE commitment_id IN (SELECT id FROM commitments WHERE owner_account_id IN (${placeholders(ids.length)}))`,
+      ...ids,
+    );
+  }
+}
+
+/** Erases closed accounts: their ids go from milestones and suggestions. */
+export async function eraseAccounts(accountIds) {
+  for (let i = 0; i < accountIds.length; i += 50) {
+    const ids = accountIds.slice(i, i + 50);
+    const list = placeholders(ids.length);
+    await q(`UPDATE commitments SET owner_account_id = NULL WHERE owner_account_id IN (${list})`, ...ids);
+    await q(`UPDATE commitments SET created_by = NULL WHERE created_by IN (${list})`, ...ids);
+    await q(`UPDATE suggestions SET decided_by = NULL WHERE decided_by IN (${list})`, ...ids);
   }
 }
 

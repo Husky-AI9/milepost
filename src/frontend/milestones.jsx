@@ -10,6 +10,7 @@ import {
   call, ChartFrame, MilestoneTimeline, TrendChart, StatusDonut, TeamBars, MilestoneTable, MilestoneForm, CheckDateForm, WhatIfForm,
   WhyList, StatusLozenge, TypeLozenge, ErrorBox, ExternalLink, Metric, cardStyle, formatDate, formatShort, formatMoney,
 } from './shared.jsx';
+import { HAS_CONFLUENCE } from '../edition.js';
 
 const filterBox = xcss({ minWidth: '200px' });
 const half = xcss({ width: '48%', minWidth: '320px' });
@@ -357,10 +358,10 @@ const App = () => {
 
         <TabPanel>
           <Stack space="space.150">
-            <Text>Possible milestones found in Confluence pages. Nothing becomes a milestone until a person confirms it.</Text>
+            <Text>{HAS_CONFLUENCE ? 'Possible milestones found in Confluence pages. Nothing becomes a milestone until a person confirms it.' : 'Possible milestones found in notes shared with the Milepost agent in Rovo. Nothing becomes a milestone until a person confirms it.'}</Text>
             {data.suggestions.length
               ? data.suggestions.map((sg) => <Suggestion key={sg.id} s={sg} pickers={data.pickers} customers={s.customers} teamOffsets={teamOffsets} onDone={() => load()} />)
-              : <Text>No pending suggestions. In Confluence, choose "Scan page for milestones" from a page's ••• menu, or ask the Milepost agent in Rovo.</Text>}
+              : <Text>{HAS_CONFLUENCE ? 'No pending suggestions. In Confluence, choose "Scan page for milestones" from a page\'s ••• menu, or ask the Milepost agent in Rovo.' : 'No pending suggestions. Paste plan or meeting notes into a chat with the Milepost agent in Rovo and ask it to find the dates.'}</Text>}
           </Stack>
         </TabPanel>
 

@@ -6,13 +6,14 @@ import ForgeReconciler, {
   DynamicTable, Lozenge, xcss,
 } from '@forge/react';
 import { call, ErrorBox, StatusLozenge, cardStyle, formatDate } from './shared.jsx';
+import { CAN_SEED_DEMO, HAS_CONFLUENCE } from '../edition.js';
 
 const narrow = xcss({ maxWidth: '120px' });
 
 const STEPS = [
   { step: 'jira', label: 'Create Jira release 4.2, its epics and the team tasks' },
   { step: 'milestones', label: 'Add the release milestone, its four dependents and five more milestones' },
-  { step: 'finish', label: 'Backfill five weeks of history, write the Confluence plan page, re-forecast' },
+  { step: 'finish', label: HAS_CONFLUENCE ? 'Backfill five weeks of history, write the Confluence plan page, re-forecast' : 'Backfill five weeks of history, re-forecast' },
 ];
 
 const STEP_LOZENGE = { running: ['inprogress', 'Running'], done: ['success', 'Done'], failed: ['removed', 'Failed'], waiting: ['default', 'Waiting'] };
@@ -72,10 +73,12 @@ const Seed = ({ status, onDone }) => {
             <Label labelFor="mp-version">Existing release id (optional)</Label>
             <Textfield id="mp-version" name="versionId" value={versionId} placeholder="10001" onChange={(e) => setVersionId(e.target.value)} />
           </Box>
-          <Box>
-            <Label labelFor="mp-space">Confluence space key (optional)</Label>
-            <Textfield id="mp-space" name="spaceKey" value={spaceKey} placeholder="LAUNCH" onChange={(e) => setSpaceKey(e.target.value)} />
-          </Box>
+          {HAS_CONFLUENCE ? (
+            <Box>
+              <Label labelFor="mp-space">Confluence space key (optional)</Label>
+              <Textfield id="mp-space" name="spaceKey" value={spaceKey} placeholder="LAUNCH" onChange={(e) => setSpaceKey(e.target.value)} />
+            </Box>
+          ) : null}
           <Button appearance="primary" isDisabled={busy || !projectKey || !status?.isAdmin} onClick={run}>{busy ? 'Seeding…' : 'Seed demo'}</Button>
         </Inline>
         <HelperMessage>Creating a release needs project admin rights; without them, create a release with a date in Jira and enter its id. With a space key, a "Q1 launch plan" page is created to try "Scan page for milestones".</HelperMessage>
@@ -262,21 +265,28 @@ const App = () => {
       <ErrorBox error={error} />
       {status && !status.isAdmin ? <SectionMessage appearance="warning"><Text>Only Jira admins can change these settings.</Text></SectionMessage> : null}
 
+      {status && !CAN_SEED_DEMO ? (
+        <SectionMessage appearance="information" title="Getting started">
+          <Text>Track a Jira release below, or open Apps → Milepost and add a milestone. Link each milestone to the Jira work that delivers it (a release, an epic or issues), or to the milestone it follows, and Milepost forecasts it from that work and alerts its owner when it slips. Milepost only reads Jira; it never changes your issues or releases.</Text>
+        </SectionMessage>
+      ) : null}
       {status ? <Releases /> : null}
       {status ? <LeadTimes initial={status.teamOffsets} onSaved={refresh} /> : null}
-      {status ? <Seed status={status} onDone={refresh} /> : null}
+      {status && CAN_SEED_DEMO ? <Seed status={status} onDone={refresh} /> : null}
 
       <Box xcss={cardStyle}>
         <Stack space="space.150">
           <Heading as="h3" size="small">Reset</Heading>
           <Text>Deletes every milestone, its history, alerts and suggestions. Team lead times and the Teamwork Graph connection are kept.</Text>
-          <Checkbox
-            label={`Also delete the demo issues${demoIssues.length ? ` (${demoIssues.join(', ')})` : ''} and the demo release`}
-            isChecked={deleteIssues}
-            onChange={(e) => setDeleteIssues(e.target.checked)}
-          />
+          {CAN_SEED_DEMO ? (
+            <Checkbox
+              label={`Also delete the demo issues${demoIssues.length ? ` (${demoIssues.join(', ')})` : ''} and the demo release`}
+              isChecked={deleteIssues}
+              onChange={(e) => setDeleteIssues(e.target.checked)}
+            />
+          ) : null}
           <Inline><Button appearance="danger" isDisabled={busy || !status?.isAdmin} onClick={reset}>{busy ? 'Resetting…' : 'Reset Milepost data'}</Button></Inline>
-          {resetResult ? <SectionMessage appearance="success" title="Reset done"><Text>{`Milepost data cleared. ${resetResult.deletedIssues} demo issue${resetResult.deletedIssues === 1 ? '' : 's'} deleted${resetResult.versionDeleted ? ', demo release deleted' : ''}.`}</Text></SectionMessage> : null}
+          {resetResult ? <SectionMessage appearance="success" title="Reset done"><Text>{CAN_SEED_DEMO ? `Milepost data cleared. ${resetResult.deletedIssues} demo issue${resetResult.deletedIssues === 1 ? '' : 's'} deleted${resetResult.versionDeleted ? ', demo release deleted' : ''}.` : 'Milepost data cleared. Nothing in Jira was changed.'}</Text></SectionMessage> : null}
         </Stack>
       </Box>
 

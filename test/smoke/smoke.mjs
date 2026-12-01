@@ -182,6 +182,11 @@ assert.match(acmeAlert.draftSubject || '', /Acme|Update/i);
 assert.ok(state.notifications.some((n) => n.key === I.sso && /Acme Corp go-live/.test(n.subject)), 'owner emailed through the SSO epic');
 ok(`alert + email: "${acmeAlert.subject}"`);
 
+assert.match(acmeAlert.draftBody || '', /\[your name\]\s*$/, 'stored draft keeps no name');
+const acmeMail = state.notifications.find((n) => n.key === I.sso && /Acme Corp go-live/.test(n.subject));
+assert.match(JSON.stringify(acmeMail), /Dana PM/, 'the owner email is signed');
+ok('stored drafts keep no names; the owner email is signed');
+
 const why = await A.whyDidItMoveAction({ milestone: 'Acme' });
 assert.match(why.causes[0].text, /−5 days of slack · Release 4\.2 moved/);
 ok(`why: "${why.causes[0].text}"`);
@@ -196,6 +201,7 @@ keep('checkDate', await call('checkDate', { issueKey: I.sso, proposedDate: addDa
 keep('getStakeholderUpdate', await call('getStakeholderUpdate', {}));
 dump.issueKey = I.sso;
 assert.ok(afterPage.summary.slippedThisWeek >= 1);
+assert.ok(afterPage.alerts.some((a) => /Dana PM\s*$/.test(a.draftBody || '')), 'drafts are signed with the owner name when shown');
 ok(`page: ${afterPage.summary.slippedThisWeek} slipped this week, ${afterPage.alerts.length} unread alerts`);
 
 // ------------------------------------------------------------------ issue changes and scope changes
@@ -370,6 +376,23 @@ assert.ok(sweep);
 const today = await repo.listHistory({ since: D });
 assert.ok(today.filter((h) => h.snapDay === D).length >= 8, 'a history row today for every open milestone');
 ok(`hourly sweep: ${JSON.stringify(sweep)}`);
+
+// ------------------------------------------------------------------ personal data
+section('Personal data reporting');
+state.closedAccounts = [ME];
+const owned = (await repo.listMilestones({ limit: 200 })).filter((m) => m.ownerAccountId === ME).length;
+assert.ok(owned > 0);
+const pr = await T.privacyReport();
+assert.equal(pr.closed, 1);
+assert.ok(pr.reported >= 1);
+assert.ok(state.privacyReports.at(-1).some((a) => a.accountId === ME));
+assert.equal((await repo.listMilestones({ limit: 200 })).filter((m) => m.ownerAccountId === ME).length, 0, 'closed account erased');
+assert.equal((await repo.storedAccounts()).filter((a) => a.accountId === ME).length, 0);
+assert.ok((await repo.listAlerts({ limit: 100, includeAcknowledged: true })).every((a) => !a.draftBody), 'drafts on their milestones cleared');
+const again = await T.privacyReport();
+assert.equal(again.skipped, true, 'not reported again within the week');
+state.closedAccounts = [];
+ok(`reported ${pr.reported} account(s); the closed one erased from ${owned} milestone(s); weekly cycle kept`);
 
 const reset = keep('resetDemo', await call('resetDemo', { deleteDemoIssues: true }));
 keep('setTeamOffsets', offsets);

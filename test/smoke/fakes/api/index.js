@@ -13,6 +13,10 @@ export const state = {
   notifications: [],
   calls: [],
   isAdmin: true,
+  // personal data reporting: what was reported, and which accounts Atlassian says are closed
+  privacyReports: [],
+  closedAccounts: [],
+  updatedAccounts: [],
   isJiraUser: true,
   userCanSee: () => true,
   types: [
@@ -193,3 +197,16 @@ function confluence() {
 
 const client = (asUser) => ({ requestJira: jira(asUser), requestConfluence: confluence() });
 export default { asApp: () => client(false), asUser: () => client(true) };
+
+// @forge/api's privacy.reportPersonalData: POST /app/report-accounts, 90 accounts at a time.
+export const privacy = {
+  reportPersonalData: async (accounts) => {
+    for (const a of accounts) {
+      if (!a.accountId || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(a.updatedAt)) throw new Error(`bad account report ${JSON.stringify(a)}`);
+    }
+    state.privacyReports.push(accounts);
+    return accounts
+      .filter((a) => state.closedAccounts.includes(a.accountId) || state.updatedAccounts.includes(a.accountId))
+      .map((a) => ({ accountId: a.accountId, status: state.closedAccounts.includes(a.accountId) ? 'closed' : 'updated' }));
+  },
+};

@@ -2,6 +2,7 @@
 // Confluence capture, the timeline macro) and for the chart frame, which can invoke the
 // resolver of the module it lives in.
 import Resolver from '@forge/resolver';
+import { CAN_SEED_DEMO } from '../edition.js';
 import * as svc from '../services/milestones.js';
 import * as releases from '../services/releases.js';
 import * as repo from '../db/repo.js';
@@ -102,6 +103,7 @@ define('getAdminStatus', async () => ({
 }));
 define('seedStep', async (p, ctx) => {
   await requireAdmin();
+  if (!CAN_SEED_DEMO) throw new svc.UserError('The demo seed is not part of this edition of Milepost.');
   if (p.step === 'jira') return seedJira({ projectKey: p.projectKey, versionId: p.versionId || null }, ctx.accountId);
   if (p.step === 'milestones') return seedMilestones(ctx.accountId);
   if (p.step === 'finish') return seedFinish({ spaceKey: p.spaceKey || null });
@@ -109,7 +111,7 @@ define('seedStep', async (p, ctx) => {
 });
 define('resetDemo', async (p) => {
   await requireAdmin();
-  return resetDemo(p);
+  return resetDemo({ ...p, deleteDemoIssues: CAN_SEED_DEMO && !!p?.deleteDemoIssues });
 });
 define('listReleases', async ({ projectKey }) => {
   await requireAdmin();

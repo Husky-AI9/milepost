@@ -2,6 +2,7 @@
 // Claude, Cursor or Rovo Studio can ask "what if we move 4.2 a week?" or check a date before
 // anyone commits to it. Dates and statuses come from the rules engine; the agent explains.
 import * as svc from '../services/milestones.js';
+import { HAS_CONFLUENCE } from '../edition.js';
 import * as repo from '../db/repo.js';
 import { STATUS_LABEL } from '../lib/engine.js';
 import { formatDate } from '../lib/dates.js';
@@ -90,7 +91,7 @@ export const draftUpdateAction = wrap((p, ctx) => svc.draftUpdate({ milestone: p
 
 /** Creates PENDING suggestions only. A person confirms each one in Milepost. */
 export const suggestMilestonesAction = wrap(async (p) => {
-  const pageId = p.pageId || p?.context?.confluence?.contentId || null;
+  const pageId = HAS_CONFLUENCE ? p.pageId || p?.context?.confluence?.contentId || null : null;
   if (pageId) {
     const out = await svc.suggestFromPage(pageId, { asUser: true });
     return {
@@ -98,7 +99,7 @@ export const suggestMilestonesAction = wrap(async (p) => {
       suggestions: out.pending.map((s) => ({ milestone: s.title, date: s.dueDate, team: s.team, for: s.customer, dependsOn: s.dependsOnTitle, excerpt: s.excerpt })),
     };
   }
-  if (!p.text) return { error: 'Give a Confluence page id or paste the notes.' };
+  if (!p.text) return { error: HAS_CONFLUENCE ? 'Give a Confluence page id or paste the notes.' : 'Paste the plan or meeting notes to scan.' };
   const out = await svc.suggestFromText({ text: p.text, sourceRef: 'Pasted into Rovo' });
   return {
     summary: `Found ${out.found} possible milestone${out.found === 1 ? '' : 's'}. They wait for a person to confirm on the Milepost page in Jira. Nothing has been added yet.`,

@@ -94,6 +94,10 @@ modules:
     - key: mp-hourly-sweep
       function: hourly-sweep
       interval: hour
+    # Personal data reporting: stored account ids are reported to Atlassian once a week.
+    - key: mp-privacy-report
+      function: privacy-report
+      interval: week
 
   # ---------------------------------------------------------------- Rovo agent + actions
   rovo:agent:
@@ -433,6 +437,8 @@ modules:
       handler: index.onLifecycle
     - key: hourly-sweep
       handler: index.hourlySweep
+    - key: privacy-report
+      handler: index.privacyReport
     - key: graph-connection-change
       handler: index.onGraphConnectionChange
     - key: act-list
@@ -486,6 +492,8 @@ permissions:
     - read:object:jira
     - delete:object:jira
     - storage:app
+    # Weekly personal data report (POST /app/report-accounts).
+    - report:personal-data
 
 app:
   id: ari:cloud:ecosystem::app/ca959c7c-7bc9-4ec6-b6e7-0bf5dc96dbd9

@@ -7,6 +7,7 @@ import { syncAll } from '../services/graph.js';
 import { applyMigrations } from '../db/schema.js';
 import { toISODate, formatDate } from '../lib/dates.js';
 import { OPEN_STATUSES } from '../lib/engine.js';
+import { reportPersonalData } from '../services/privacy.js';
 
 // Changelog items can omit values; plain property access on "toString" would hit Object.prototype.
 // Dates read as "26 Nov 2026", not "2026-11-26".
@@ -68,6 +69,18 @@ export async function hourlySweep() {
   await syncAll();
   console.log('Hourly sweep', JSON.stringify(result));
   return result;
+}
+
+/** Weekly: reports stored account ids to Atlassian and erases closed accounts (services/privacy.js). */
+export async function privacyReport() {
+  try {
+    const result = await reportPersonalData();
+    console.log('Personal data report', JSON.stringify(result));
+    return result;
+  } catch (err) {
+    console.warn('Personal data report failed', err?.status || '', err?.message || '');
+    return { error: true };
+  }
 }
 
 /**

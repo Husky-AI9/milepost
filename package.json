@@ -13,7 +13,9 @@
     "pin": "node scripts/pin-deps.mjs",
     "lint": "forge lint",
     "deploy": "npm run build && forge deploy",
-    "deploy:all": "powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1"
+    "deploy:all": "powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1",
+    "edition:jira": "node scripts/make-jira-manifest.mjs",
+    "smoke:jira": "node test/smoke/run.mjs jira"
   },
   "dependencies": {
     "@forge/api": "8.5.1",

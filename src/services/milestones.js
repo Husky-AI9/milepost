@@ -168,12 +168,11 @@ export async function markHit(id, actorAccountId) {
   const m = await repo.getMilestone(id);
   if (!m) throw new UserError('Milestone not found.');
   if (m.status === STATUS.KEPT) return m;
-  const who = (await jira.getUserName(actorAccountId)) || 'a teammate';
-  const evaluation = { status: STATUS.KEPT, projectedDate: todayISO(), reason: `Marked as hit by ${who} on ${formatDate(todayISO())}.` };
+  const evaluation = { status: STATUS.KEPT, projectedDate: todayISO(), reason: `Marked as hit on ${formatDate(todayISO())}.` };
   await repo.updateEvaluation(id, evaluation, true);
   const updated = await repo.getMilestone(id);
-  await recordHistory(updated, `Marked as hit by ${who}`);
-  await raiseAlert(m, updated, evaluation, `Marked as hit by ${who}`);
+  await recordHistory(updated, 'Marked as hit in Milepost');
+  await raiseAlert(m, updated, evaluation, 'Marked as hit in Milepost');
   await pushToGraph([updated]);
   return updated;
 }
@@ -227,18 +226,39 @@ export async function recomputeMilestone(id, { trigger = null, memo = new Map(),
   return { changed, statusChanged, from: m.status, to: evaluation.status, movedFrom, milestone: updated };
 }
 
+/** Replaces the "[your name]" sign-off at the end of a draft with a name, when there is one. */
+export function signDraft(body, name) {
+  return name && body ? body.replace(/\[your name\]\s*$/, name) : body;
+}
+
+/** Signs stored drafts with each milestone owner's current name, looked up now (not stored). */
+async function withSignatures(alerts) {
+  const names = new Map();
+  for (const a of alerts) {
+    if (!a.draftBody || !a.ownerAccountId || names.has(a.ownerAccountId)) continue;
+    try {
+      names.set(a.ownerAccountId, await jira.getUserName(a.ownerAccountId));
+    } catch {
+      names.set(a.ownerAccountId, null);
+    }
+  }
+  return alerts.map(({ ownerAccountId, ...a }) => ({ ...a, draftBody: signDraft(a.draftBody, names.get(ownerAccountId)) }));
+}
+
 async function raiseAlert(before, after, evaluation, trigger, { parentTitle = null, movedFrom = null } = {}) {
   const policy = alertPolicy(before.status, evaluation.status);
   if (!policy.record) return;
-  const ownerName = await jira.getUserName(after.ownerAccountId);
+  // The stored draft is signed "[your name]"; names are looked up when an alert is shown, so
+  // Milepost keeps account ids but no names. The owner's email carries the signed copy.
   const alert = ownerAlert({ milestone: after, oldStatus: before.status, evaluation, trigger, parentTitle, movedFrom });
   const draft = after.customer
-    ? draftCustomerUpdate({ milestone: after, evaluation, senderName: ownerName || '' })
-    : draftStakeholderUpdate({ milestones: [after], senderName: ownerName || '', scope: after.title });
+    ? draftCustomerUpdate({ milestone: after, evaluation, senderName: '' })
+    : draftStakeholderUpdate({ milestones: [after], senderName: '', scope: after.title });
   let emailed = false;
   if (policy.email && after.ownerAccountId && after.issueKeys.length) {
     try {
-      await jira.notifyUser(after.issueKeys[0], after.ownerAccountId, alert.subject, `${alert.text}\n\n--- Draft ---\n${draft.subject}\n\n${draft.body}`, alertEmailHtml(alert, draft));
+      const signed = { ...draft, body: signDraft(draft.body, await jira.getUserName(after.ownerAccountId)) };
+      await jira.notifyUser(after.issueKeys[0], after.ownerAccountId, alert.subject, `${alert.text}\n\n--- Draft ---\n${signed.subject}\n\n${signed.body}`, alertEmailHtml(alert, signed));
       emailed = true;
     } catch (err) {
       console.warn('Owner notification failed', err.message);
@@ -404,7 +424,7 @@ export async function whyDidItMove(ref) {
   const m = await findMilestone(ref);
   if (!m) throw new UserError('No milestone matches that. Give its name or id.');
   const history = await repo.listHistory({ ids: [m.id], since: addDays(todayISO(), -180) });
-  const alerts = await repo.listAlerts({ milestoneId: m.id, includeAcknowledged: true, limit: 50 });
+  const alerts = await withSignatures(await repo.listAlerts({ milestoneId: m.id, includeAcknowledged: true, limit: 50 }));
   const entries = whyList(history, alerts);
   const moved = m.baselineDate && m.baselineDate !== m.dueDate ? diffDays(m.dueDate, m.baselineDate) : 0;
   return {
@@ -633,7 +653,7 @@ export async function milestonesPage({ team = null, type = null, window = 'all' 
     attention: ranked.filter((m) => [STATUS.AT_RISK, STATUS.BROKEN, STATUS.NO_DATE].includes(m.status)).map((m) => brief(m, { names, parents, today })),
     all: ranked.map((m) => brief(m, { names, parents, today })),
     pickers: all.filter((m) => m.status !== STATUS.CANCELLED).map((m) => ({ id: m.id, title: m.title, dueDate: m.dueDate, type: m.milestoneType, follows: !!(m.dependsOnId && Number.isInteger(m.offsetDays)) })),
-    alerts: await repo.listAlerts({ limit: 20 }),
+    alerts: await withSignatures(await repo.listAlerts({ limit: 20 })),
     suggestions: await repo.listSuggestions({ state: 'pending' }),
   };
 }
