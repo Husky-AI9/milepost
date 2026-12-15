@@ -5,3 +5,5 @@ node_modules/
 test/frame/out/
 static/milepost-frame/frame.js
 deploy-result.txt
+marketplace-result.txt
+lint-result.txt

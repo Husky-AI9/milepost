@@ -171,7 +171,7 @@ if ((Get-Content 'manifest.yml' -Raw) -match 'YOUR-GITHUB-USER') {
 Step "Linting"
 # Lint's output is captured so the script can tell real errors from an approval request. A scope
 # change makes a "major version", which Forge won't deploy until it is approved.
-$lintLog = Join-Path $env:TEMP 'milepost-forge-lint.txt'
+$lintLog = Join-Path (Get-Location).Path 'lint-result.txt'
 cmd /c "forge lint > `"$lintLog`" 2>&1"
 $lintExit = $LASTEXITCODE
 $lintText = ''

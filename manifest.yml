@@ -505,7 +505,7 @@ app:
   # Required with rovo:mcp from 5 Jan 2027: it helps people and agents tell similarly named tools apart.
   # Limits: tag 8 characters, description 100, keywords 50 in total.
   rovo:
-    tag: milepost
+    tag: mpost
     description: Milestones forecast from Jira work. See what is at risk, why a date moved, and what-if
     keywords:
       - milestones
