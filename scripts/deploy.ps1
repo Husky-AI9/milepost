@@ -53,6 +53,36 @@ if ($DemoSite) {
 Write-Host "Site: $Site   Environment: $Environment"
 
 # ---------------------------------------------------------------- tools
+# The Forge CLI can be left half-updated (an npm update that didn't finish), and then it won't
+# start. These two functions check that it starts and, if not, reinstall it cleanly.
+function ForgeStarts {
+  cmd /c "forge --version >nul 2>&1"
+  return ($LASTEXITCODE -eq 0)
+}
+function RepairForge {
+  Write-Host "The Forge CLI is installed but won't start (usually an update that didn't finish). Reinstalling it; this takes a minute or two..." -ForegroundColor Yellow
+  npm uninstall -g '@forge/cli'
+  $globalRoot = (npm root -g | Select-Object -First 1)
+  if ($globalRoot) {
+    $left = Join-Path $globalRoot.Trim() '@forge\cli'
+    if (Test-Path $left) { cmd /c "rmdir /s /q `"$left`"" }
+  }
+  npm install -g '@forge/cli@latest'
+  if (ForgeStarts) { return }
+  # The newest release itself may be faulty: step back through the few releases before it.
+  Write-Host "The newest Forge CLI still doesn't start. Trying the releases before it..." -ForegroundColor Yellow
+  $all = @()
+  try { $all = (((npm view '@forge/cli' versions --json) -join "`n") | ConvertFrom-Json) } catch { $all = @() }
+  $stable = @($all | ForEach-Object { $_ } | Where-Object { $_ -match '^\d+\.\d+\.\d+$' })
+  if ($stable.Count -lt 2) { return }
+  $first = [Math]::Max(0, $stable.Count - 5)
+  for ($i = $stable.Count - 2; $i -ge $first; $i--) {
+    $try = $stable[$i]
+    Write-Host "Installing @forge/cli $try..."
+    npm install -g "@forge/cli@$try"
+    if (ForgeStarts) { Write-Host "Forge CLI $try works; using it." -ForegroundColor Green; return }
+  }
+}
 Step "Checking Node and the Forge CLI"
 $nodeHelp = "Install the Node.js LTS from https://nodejs.org/en/download (choose the Windows Installer .msi), then double-click DEPLOY.cmd again."
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail "Node.js is not installed. $nodeHelp" }
@@ -81,14 +111,11 @@ if (-not (Get-Command forge -ErrorAction SilentlyContinue)) {
   npm install -g @forge/cli@latest
   if ($LASTEXITCODE -ne 0) { Fail "Could not install @forge/cli." }
 }
-if ($DemoSite) {
-  # `forge site provision` and `forge install --demo-site` need a recent CLI.
-  Write-Host "Updating the Forge CLI (demo sites need a recent version)..."
-  npm install -g @forge/cli@latest
-  if ($LASTEXITCODE -ne 0) { Write-Host "Couldn't update the Forge CLI; carrying on with the installed one." -ForegroundColor Yellow }
-}
+# The CLI is not updated on every run: an update that stops half-way leaves it unable to start.
+# It is reinstalled only when it doesn't start.
+if (-not (ForgeStarts)) { RepairForge }
 forge --version
-if ($LASTEXITCODE -ne 0) { Fail "The Forge CLI didn't start (see the message above)." }
+if ($LASTEXITCODE -ne 0) { Fail "The Forge CLI didn't start, even after reinstalling it (see the message above). Close any other terminal windows that are running forge, then double-click this file again." }
 
 Step "Checking your Forge login"
 $loggedIn = $false
