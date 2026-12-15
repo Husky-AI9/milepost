@@ -451,3 +451,14 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
+  # Required with rovo:mcp from 5 Jan 2027: it helps people and agents tell similarly named tools apart.
+  # Limits: tag 8 characters, description 100, keywords 50 in total.
+  rovo:
+    tag: mpjira
+    description: Milestones forecast from Jira work. See what is at risk, why a date moved, and what-if
+    keywords:
+      - milestones
+      - forecast
+      - releases
+      - roadmap
+      - at-risk

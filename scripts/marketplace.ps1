@@ -169,8 +169,29 @@ if ((Get-Content 'manifest.yml' -Raw -Encoding UTF8) -match "ecosystem::app/$Pla
 
 # ---------------------------------------------------------------- lint + deploy
 Step "Linting"
-forge lint
-if ($LASTEXITCODE -ne 0) { Fail "forge lint reported errors (see above)." }
+# Lint's output is captured so the script can tell real errors from an approval request. A scope
+# change makes a "major version", which Forge won't deploy until it is approved.
+$lintLog = Join-Path $env:TEMP 'milepost-forge-lint.txt'
+cmd /c "forge lint > `"$lintLog`" 2>&1"
+$lintExit = $LASTEXITCODE
+$lintText = ''
+if (Test-Path $lintLog) { $lintText = (Get-Content $lintLog -Raw -Encoding UTF8) }
+if (-not $lintText) { $lintText = '' }
+Write-Host $lintText
+$lintErrors = [regex]::Match($lintText, '(\d+) errors?')
+if ($lintExit -ne 0) {
+  if ((-not $lintErrors.Success) -or ([int]$lintErrors.Groups[1].Value -gt 0)) { Fail "forge lint reported errors (see above)." }
+}
+$approve = @()
+if ($lintText -match 'MAJOR_VERSION_RULE') {
+  Write-Host ""
+  Write-Host "This deploy changes the app's permissions, so Forge counts it as a major version." -ForegroundColor Yellow
+  Write-Host "Sites that already have the app keep the old version until an admin accepts the update;" -ForegroundColor Yellow
+  Write-Host "this script updates your own site below. New installs get the new version." -ForegroundColor Yellow
+  $answer = Read-Host "Deploy it as a major version? (y/n)"
+  if ($answer -notmatch '^(y|yes)$') { Fail "Stopped: the major version was not approved. Nothing was deployed." }
+  $approve = @('--approve', 'MAJOR_VERSION_RULE')
+}
 
 Step "Deploying Milepost for Jira to production"
 $deployed = $false
@@ -180,7 +201,7 @@ for ($attempt = 1; ($attempt -le 3) -and (-not $deployed); $attempt++) {
     Start-Sleep -Seconds 15
     $env:NODE_OPTIONS = '--dns-result-order=ipv4first'
   }
-  forge deploy -e production
+  forge deploy -e production @approve
   if ($LASTEXITCODE -eq 0) { $deployed = $true }
 }
 if (-not $deployed) { Fail "forge deploy failed three times. Check your connection (VPN, proxy or firewall), then run the script again." }

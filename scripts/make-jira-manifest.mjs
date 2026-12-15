@@ -67,6 +67,8 @@ export function jiraManifest(src) {
   if (!s.includes(`  id: ${PLACEHOLDER_ID}\n`)) throw new Error("manifest.yml: can't find app.id");
   // Jira only
   s = replace(s, '  compatibility:\n    jira:\n      required: true\n    confluence:\n      required: false\n', '');
+  // Its own short tag, so its tools aren't confused with the Codegeist app's on a site that has both.
+  s = replace(s, '    tag: milepost\n', '    tag: mpjira\n');
   return s;
 }
 
