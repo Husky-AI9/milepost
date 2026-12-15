@@ -199,7 +199,28 @@ const App = () => {
     load();
     call('getTeamOffsets').then(setTeamOffsets).catch(() => {});
     // Keep the page live: forecasts change whenever engineering moves a date or a release.
-    const timer = setInterval(() => load(), 30000);
+    // Every 30 s ask one cheap question ("has anything changed?") and reload only then, plus a
+    // full reload every 15 minutes. Nothing while the tab is hidden.
+    let stamp = null;
+    let lastFull = Date.now();
+    const timer = setInterval(async () => {
+      try {
+        if (typeof document !== 'undefined' && document.hidden) return;
+      } catch {
+        // no document in this runtime: keep polling
+      }
+      try {
+        const next = await call('getChangeStamp');
+        const stale = Date.now() - lastFull > 15 * 60000;
+        if ((stamp !== null && next !== stamp) || stale) {
+          lastFull = Date.now();
+          await load();
+        }
+        stamp = next;
+      } catch {
+        // a failed check is retried on the next tick
+      }
+    }, 30000);
     return () => clearInterval(timer);
   }, []);
   const setFilter = (key, value) => {

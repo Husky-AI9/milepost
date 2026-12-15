@@ -42,7 +42,7 @@ Product, program and release managers (the roadmap and the ripple), launch teams
 - **Forge SQL:** milestones (migrations v007–v017 add type, team, dependencies, offsets, timing, release id and baseline date to the original table), links, alerts, suggestions, issue snapshots and `milestone_history`: one row per milestone per day, upserted on every re-forecast.
 - **Rules engine:** pure JavaScript, unit-tested: projections, status rules, `not_before`, working-day offsets, release pinning, the ripple, the what-if, trend series and "why did it move?".
 - **Charts:** pure SVG generators (roadmap, slip chart, what-if), unit-tested and rendered in a UI Kit `Frame` that receives the chart model over the Forge events bridge. CSP-clean: no inline styles or scripts. Accessible: every row is focusable with a full text description, and there's a native list view.
-- **Jira:** `jira:globalPage`, `jira:issuePanel`, `jira:issueContext` (dynamic badge), `jira:adminPage`; triggers on issue updates (including fix version scope changes), version events (updated, released, unreleased, deleted) and sprints, plus an hourly sweep.
+- **Jira:** `jira:globalPage`, `jira:issuePanel`, `jira:issueContext` (dynamic badge), `jira:adminPage`; triggers on issue updates (including fix version scope changes), version events (updated, released, unreleased, deleted) and sprints, plus a daily sweep.
 - **Jira Service Management:** on a request, the panel's "Promise a date" ties the date to the Jira issue that fixes it.
 - **Confluence:** a UI Kit `macro` with configuration, `confluence:contextMenu`, `confluence:contentAction` and `confluence:contentBylineItem`.
 - **Rovo:** the `rovo:agent` "Milepost" with nine actions.
@@ -58,7 +58,7 @@ Design choice: rules decide every date and status. Rovo explains, drafts and sug
 
 **Best app with Atlassian MCP.** `rovo:mcp` "Milepost" exposes every action except `suggest-milestones`, so an agent in Claude or Cursor can ask what moves if a release slips before anyone commits to a date. `skills/milepost/SKILL.md` ships with the repo.
 
-**Best Teamwork Graph integration.** `graph:connector` (`atlassian:document`, upsert, incremental). Each milestone is ingested with its type, team, dates, forecast, status, reason, the milestone it follows and the Jira keys behind it, and kept in sync on every re-forecast and hourly, so Rovo Search answers "what's at risk this quarter?". Checked on a Forge demo site: connecting the connector ingested all 11 demo milestones in one push.
+**Best Teamwork Graph integration.** `graph:connector` (`atlassian:document`, upsert, incremental). Each milestone is ingested with its type, team, dates, forecast, status, reason, the milestone it follows and the Jira keys behind it, and kept in sync on every re-forecast and daily, so Rovo Search answers "what's at risk this quarter?". Checked on a Forge demo site: connecting the connector ingested all 11 demo milestones in one push.
 
 
 ## Testing instructions (for judges)
@@ -80,7 +80,7 @@ Use a site with Jira and Confluence, and Rovo for the agent steps (a Forge demo 
 
 - **Honest forecasts when plans are incomplete:** due date → fix version → sprint end → latest open child, with "No forecast" as its own warning instead of a silent pass.
 - **Dependencies without a Gantt tool:** three columns (parent, offset in working days, timing) cover launch checklists, and `not_before` covers announcements.
-- **History for free:** one row per milestone per day, written by the same re-forecast that the triggers and the hourly sweep already run.
+- **History for free:** one row per milestone per day, written by the same re-forecast that the triggers and the daily sweep already run.
 - **Rich charts inside UI Kit:** a Frame for the interactive SVG, fed over the events bridge, with a native fallback if it doesn't load.
 - **Alert fatigue:** alerts on status changes only, email only when things get worse or a milestone is hit.
 

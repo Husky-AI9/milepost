@@ -57,6 +57,7 @@ define('acknowledgeAlert', async ({ id }) => {
   await repo.acknowledgeAlert(id);
   return true;
 });
+define('getChangeStamp', () => repo.changeStamp());
 define('recheckAll', () => svc.recomputeOpen('Manual re-check'));
 define('getPickers', async (p, ctx) => (await openMilestones(ctx))
   .map((m) => ({ id: m.id, title: m.title, dueDate: m.dueDate, type: m.milestoneType, team: m.team, follows: !!(m.dependsOnId && Number.isInteger(m.offsetDays)) })));

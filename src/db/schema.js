@@ -1,6 +1,6 @@
 // Forge SQL schema. One migrationRunner chain for the whole app (Forge requirement).
-// Runs on install/upgrade, hourly (Forge also retries pending DDL hourly), and lazily
-// before the first query in any invocation.
+// Runs on install/upgrade (lifecycle trigger), and again only if a query finds a table or
+// column missing (repo.js), so ordinary calls spend no SQL requests on schema checks.
 //
 // v001–v006 are the original tables. Milepost keeps them (decision D1: the
 // `commitments` table now stores milestones) and adds one column or index per

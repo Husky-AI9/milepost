@@ -27,11 +27,26 @@ async function projectAll(keys, memo, { record = true } = {}) {
   for (const key of keys) {
     const p = await jira.getProjection(key, memo);
     if (p && !p.missing) {
-      if (record) await repo.recordProjection(p);
+      if (record) await recordOnce(p, memo);
       out.push(p);
     }
   }
   return out;
+}
+
+/**
+ * Records an issue's projection at most once per run. A run that preloaded snapshots
+ * (memo.snapshots, see recomputeOpen) needs no extra read, and unchanged rows aren't rewritten.
+ */
+async function recordOnce(p, memo) {
+  if (memo) {
+    memo.recorded = memo.recorded || new Set();
+    if (memo.recorded.has(p.key)) return;
+    memo.recorded.add(p.key);
+  }
+  const known = memo?.snapshots?.has(p.key) ? memo.snapshots.get(p.key) : undefined;
+  const res = await repo.recordProjection(p, known);
+  if (memo?.snapshots) memo.snapshots.set(p.key, res.snapshot);
 }
 
 /** A release's own work is pinned to the release date (work dated only by "the release"). */
@@ -186,9 +201,12 @@ export async function markHit(id, actorAccountId) {
 export async function recomputeMilestone(id, { trigger = null, memo = new Map(), quiet = false, depth = 0, visited = new Set() } = {}) {
   if (visited.has(id)) return { changed: false, milestone: null };
   visited.add(id);
-  const m = await repo.getMilestone(id);
+  // recomputeOpen preloads every milestone once (memo.cache); a single re-forecast reads them as needed.
+  const cache = memo.cache;
+  const get = async (x) => (cache && cache.byId.has(x) ? cache.byId.get(x) : repo.getMilestone(x));
+  const m = await get(id);
   if (!m || m.status === STATUS.CANCELLED || m.status === STATUS.KEPT) return { changed: false, milestone: m };
-  const parent = m.dependsOnId ? await repo.getMilestone(m.dependsOnId) : null;
+  const parent = m.dependsOnId ? await get(m.dependsOnId) : null;
 
   // 1. A dependent with an offset follows its parent's date.
   let movedFrom = null;
@@ -211,13 +229,15 @@ export async function recomputeMilestone(id, { trigger = null, memo = new Map(),
   const changed = !!movedFrom || statusChanged || evaluation.projectedDate !== m.projectedDate || evaluation.reason !== m.statusReason;
   if (changed) await repo.updateEvaluation(id, evaluation, statusChanged);
   const updated = changed ? await repo.getMilestone(id) : m;
+  if (cache && changed && updated) cache.byId.set(id, updated);
   await recordHistory(updated, changed ? trigger : null);
   if (statusChanged && !quiet) await raiseAlert({ ...m, status: m.status }, updated, evaluation, trigger, { parentTitle: parent?.title, movedFrom });
   if (changed) await pushToGraph([updated]);
 
   // 4. Ripple to dependents.
   if (depth < 3) {
-    for (const child of await repo.listDependents(id)) {
+    const children = cache ? cache.children.get(id) || [] : await repo.listDependents(id);
+    for (const child of children) {
       // "Release 4.2 moved 22 Dec → 29 Dec" already names the parent; don't say it twice.
       const childTrigger = trigger && String(trigger).includes(updated.title) ? trigger : `${updated.title}: ${trigger || 'forecast changed'}`;
       await recomputeMilestone(child.id, { trigger: childTrigger, memo, quiet, depth: depth + 1, visited });
@@ -288,10 +308,18 @@ export async function recomputeForIssues(keys, trigger) {
 }
 
 export async function recomputeOpen(trigger = 'Scheduled check') {
-  const open = await repo.listMilestones({ statuses: OPEN_STATUSES, limit: 1000 });
+  // Everything in a handful of queries: all milestones with their links, and the issue
+  // snapshots behind them. Then each re-forecast works from memory and writes only changes.
+  const all = await repo.listMilestones({ limit: 1000 });
+  const open = all.filter((m) => OPEN_STATUSES.includes(m.status));
+  if (!open.length) return { checked: 0, changed: 0 };
   // Parents first, so each ripple runs once.
   open.sort((a, b) => Number(!!a.dependsOnId) - Number(!!b.dependsOnId));
   const memo = new Map();
+  const children = new Map();
+  for (const m of all) if (m.dependsOnId) children.set(m.dependsOnId, [...(children.get(m.dependsOnId) || []), m]);
+  memo.cache = { byId: new Map(all.map((m) => [m.id, m])), children };
+  memo.snapshots = await repo.getSnapshots(open.flatMap((m) => m.issueKeys || []));
   const visited = new Set();
   const results = [];
   for (const m of open) {

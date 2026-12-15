@@ -58,7 +58,7 @@ The same answers are available as MCP tools for agents such as Claude or Cursor.
 
 ## Teamwork Graph and Rovo Search
 
-To make milestones findable in Rovo Search, an admin connects Milepost's Teamwork Graph connector: Atlassian Administration › Apps › Sites › *your site* › Connected apps › Milepost for Jira › **Connections** › Connect. Milestones are pushed when they change and every hour. Ingested milestones are visible to everyone in your workspace.
+To make milestones findable in Rovo Search, an admin connects Milepost's Teamwork Graph connector: Atlassian Administration › Apps › Sites › *your site* › Connected apps › Milepost for Jira › **Connections** › Connect. Milestones are pushed when they change and once a day. Ingested milestones are visible to everyone in your workspace.
 
 ## Data and privacy
 

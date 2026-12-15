@@ -5,11 +5,25 @@ import { randomUUID } from 'node:crypto';
 import { ensureSchema } from './schema.js';
 import { toISODate, nowSQL } from '../lib/dates.js';
 
-async function q(query, ...params) {
-  await ensureSchema();
+// Tables are created on install and upgrade (lifecycle trigger). Queries don't check the schema
+// first, which would cost SQL requests on every call: only a "missing table/column" error runs
+// the migrations and retries once.
+const MISSING_SCHEMA = /doesn't exist|does not exist|no such table|no such column|unknown column/i;
+
+async function run(query, params) {
   const stmt = sql.prepare(query);
   const res = await (params.length ? stmt.bindParams(...params) : stmt).execute();
   return res.rows || [];
+}
+
+async function q(query, ...params) {
+  try {
+    return await run(query, params);
+  } catch (err) {
+    if (!MISSING_SCHEMA.test(String(err?.message || err))) throw err;
+    await ensureSchema();
+    return run(query, params);
+  }
 }
 
 const placeholders = (n) => new Array(n).fill('?').join(', ');
@@ -365,6 +379,21 @@ export async function decideSuggestion(id, state, accountId, milestoneId = null)
 
 // ---------- issue snapshots (slip history per Jira issue) ----------
 
+/** Snapshots for many issues in one query: Map key -> snapshot, or null when there is none yet. */
+export async function getSnapshots(keys) {
+  const out = new Map();
+  const unique = [...new Set(keys)];
+  for (let i = 0; i < unique.length; i += 500) {
+    const chunk = unique.slice(i, i + 500);
+    chunk.forEach((k) => out.set(k, null));
+    const rows = await q(`SELECT * FROM issue_snapshots WHERE issue_key IN (${placeholders(chunk.length)})`, ...chunk);
+    for (const r of rows) {
+      out.set(r.issue_key, { issueKey: r.issue_key, projectedDate: toISODate(r.projected_date), done: !!Number(r.done), slipCount: Number(r.slip_count) || 0 });
+    }
+  }
+  return out;
+}
+
 export async function getSnapshot(key) {
   const rows = await q('SELECT * FROM issue_snapshots WHERE issue_key = ?', key);
   if (!rows.length) return null;
@@ -372,10 +401,15 @@ export async function getSnapshot(key) {
 }
 
 /** Records the latest projection and counts a slip whenever the date moves later. */
-export async function recordProjection(projection) {
-  const prev = await getSnapshot(projection.key);
+export async function recordProjection(projection, known) {
+  // `known` is a snapshot read earlier in the same run (or null for "none yet"); undefined = look it up.
+  const prev = known === undefined ? await getSnapshot(projection.key) : known;
   const slipped = !!(prev && prev.projectedDate && projection.projectedDate && projection.projectedDate > prev.projectedDate && !projection.done);
   const slipCount = (prev?.slipCount || 0) + (slipped ? 1 : 0);
+  const next = { issueKey: projection.key, projectedDate: projection.projectedDate ?? null, done: !!projection.done, slipCount };
+  if (prev && (prev.projectedDate ?? null) === next.projectedDate && prev.done === next.done) {
+    return { slipped: false, slipCount: prev.slipCount, previousDate: prev.projectedDate || null, snapshot: prev }; // nothing to write
+  }
   if (prev) {
     await q(
       'UPDATE issue_snapshots SET projected_date = ?, done = ?, slip_count = ?, updated_at = ? WHERE issue_key = ?',
@@ -387,7 +421,18 @@ export async function recordProjection(projection) {
       projection.key, projection.projectedDate ?? null, projection.done ? 1 : 0, nowSQL(),
     );
   }
-  return { slipped, slipCount, previousDate: prev?.projectedDate || null };
+  return { slipped, slipCount, previousDate: prev?.projectedDate || null, snapshot: next };
+}
+
+/** One cheap query the Milepost page polls: it reloads only when this changes. */
+export async function changeStamp() {
+  const rows = await q(
+    `SELECT (SELECT COUNT(*) FROM commitments) AS n, (SELECT MAX(updated_at) FROM commitments) AS u,
+            (SELECT COUNT(*) FROM alerts) AS a, (SELECT SUM(acknowledged) FROM alerts) AS k,
+            (SELECT COUNT(*) FROM suggestions) AS s, (SELECT MAX(decided_at) FROM suggestions) AS d`,
+  );
+  const r = rows[0] || {};
+  return [r.n, r.u, r.a, r.k, r.s, r.d].map((v) => (v === null || v === undefined ? '' : String(v))).join('|');
 }
 
 // ---------- settings ----------

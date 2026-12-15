@@ -63,11 +63,15 @@ export async function onLifecycle() {
   await applyMigrations();
 }
 
+/**
+ * Daily (manifest: interval day). Triggers already re-forecast within seconds of a Jira change;
+ * this catches dates that pass and writes today's history row. A site with no open milestones
+ * costs one SQL request.
+ */
 export async function hourlySweep() {
-  await applyMigrations();
   const result = await svc.recomputeOpen('Scheduled check'); // also upserts today's history row for every open milestone
-  await syncAll();
-  console.log('Hourly sweep', JSON.stringify(result));
+  if (result.checked) await syncAll();
+  console.log('Daily sweep', JSON.stringify(result));
   return result;
 }
 

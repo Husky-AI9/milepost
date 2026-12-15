@@ -56,9 +56,10 @@ modules:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
   scheduledTrigger:
+    # Daily: Jira triggers re-forecast within seconds; this catches dates that pass.
     - key: mp-hourly-sweep
       function: hourly-sweep
-      interval: hour
+      interval: day
     # Personal data reporting: stored account ids are reported to Atlassian once a week.
     - key: mp-privacy-report
       function: privacy-report

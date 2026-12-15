@@ -26,7 +26,7 @@ Both are still "Under consideration" (checked 30 Nov 2026). A milestone marker o
 | **Forecast** | Every milestone | Its forecast comes from the linked Jira work: due date → fix version release date → sprint end; for an epic, the latest open child. On track, At risk, Missed, Hit or No forecast, with a sentence saying why. |
 | **Follow** | Dependent milestones | "Support ready, 5 working days before Release 4.2." A dependent follows its parent's date with an offset in working days. `not_before` covers announcements that must not go out before the work ships. |
 | **Sync releases** | Jira versions | Track a Jira release and its milestone takes the release date and the work in the release. Change, release, unrelease or delete the version in Jira and Milepost follows. |
-| **Ripple** | Triggers | A change to a due date, fix version, sprint, status or parent re-forecasts every milestone on that work, then the milestones that follow them (up to three levels), within seconds. An hourly sweep catches the rest. |
+| **Ripple** | Triggers | A change to a due date, fix version, sprint, status or parent re-forecasts every milestone on that work, then the milestones that follow them (up to three levels), within seconds. A daily sweep catches dates that pass. |
 | **See** | Jira › Apps › Milepost | An interactive roadmap (below), a slip chart of five weeks of forecasts, a what-if, native trend and status charts, alerts, suggestions and the full list. Refreshes itself every 30 seconds and flashes what changed. |
 | **Ask why** | Detail view, Rovo | "Why did the Acme go-live move?" lists every recorded change, newest first: "−5 days of slack · Release 4.2 moved 22 Dec 2026 → 29 Dec 2026". |
 | **What if** | Chart, Milestones page, Rovo | "What if we move 4.2 a week?" previews what breaks, what gains room and what doesn't change, without touching Jira. |
@@ -116,7 +116,7 @@ On Windows, double-click **`DEPLOY.cmd`** in the app folder (or run `powershell 
 
 The Teamwork Graph connector's two icons are served from this repo (`static/icons/connector-*.svg` on `main`). If you fork it, point the two URLs under `graph:connector` in `manifest.yml` at your fork.
 
-Tables are created automatically on install, on upgrade, before the first query and by the hourly job.
+Tables are created automatically on install and upgrade, and again if a query ever finds one missing.
 
 ### Milepost for Jira (Marketplace edition)
 
@@ -148,7 +148,7 @@ Both editions report the account ids they keep to Atlassian once a week and eras
 | On the work | `jira:issuePanel` "Milestones" and a `jira:issueContext` badge (dynamic properties) |
 | Interactive charts | A UI Kit `Frame` (`static/milepost-frame`, bundled from `src/frame/main.js`) that receives the chart model over the Forge events bridge |
 | Confluence | `macro` (UI Kit, with config), `confluence:contextMenu`, `confluence:contentAction`, `confluence:contentBylineItem` |
-| React to plan changes | `trigger` on issue updates and version events (updated, released, unreleased, deleted) and sprint updates; hourly `scheduledTrigger` |
+| React to plan changes | `trigger` on issue updates and version events (updated, released, unreleased, deleted) and sprint updates; daily `scheduledTrigger` |
 | Storage | Forge SQL: milestones (in the `commitments` table, migrations v007–v017), links, alerts, suggestions, issue snapshots, **`milestone_history`**, settings |
 | Agent | `rovo:agent` "Milepost" with 9 `action` modules |
 | MCP | `rovo:mcp` exposing 8 of those actions as tools |

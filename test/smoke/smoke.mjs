@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { state } from '@forge/api';
+import { statements } from '@forge/sql';
 import { pushed } from '@forge/teamwork-graph';
 import { handler as R } from './src/handlers/resolvers.js';
 import * as T from './src/handlers/triggers.js';
@@ -158,6 +159,20 @@ state.userCanSee = () => true;
 ok('issue panel checks the viewer can see the issue');
 
 // ------------------------------------------------------------------ the live beat
+section('SQL request budget');
+{
+  let before = statements.length;
+  const sweep = await T.hourlySweep();
+  const sweepCost = statements.length - before;
+  assert.ok(sweep.checked > 0, 'the sweep checks the open milestones');
+  assert.ok(sweepCost <= 6 + sweep.checked, `a sweep with nothing changed costs ${sweepCost} SQL requests`);
+  before = statements.length;
+  const stamp = await call('getChangeStamp');
+  assert.equal(statements.length - before, 1, 'the page poll is one request');
+  assert.equal(await call('getChangeStamp'), stamp, 'stamp is stable while nothing changes');
+  ok(`daily sweep: ${sweepCost} SQL requests for ${sweep.checked} milestones; page poll: 1 request`);
+}
+
 section('Move release 4.2 a week later (version trigger)');
 state.versions[vid].releaseDate = addDays(D, 28);
 await T.onPlanChanged({ eventType: 'avi:jira:updated:version', version: { id: vid, name: '4.2' } });
